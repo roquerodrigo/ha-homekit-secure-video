@@ -12,7 +12,7 @@ This file adds only the verification workflow, the architectural reasoning that 
 
 ## Project status
 
-Each config entry publishes one Home Assistant camera as a standalone HomeKit accessory: it pairs with the Home app, serves live video and audio over SRTP, answers snapshot requests and reports a motion trigger.
+Each config entry publishes one Home Assistant camera as a standalone HomeKit accessory: it pairs with the Home app, serves live video and audio over SRTP, answers snapshot requests, reports a motion trigger and, when a doorbell sensor is linked, doorbell presses.
 
 **Secure Video recording is implemented** end to end: the accessory publishes `CameraRecordingManagement`, `CameraOperatingMode` and `DataStreamTransportManagement`, negotiates a recording configuration, keeps a prebuffer of fragmented MP4, and delivers recordings over the `dataSend` protocol when the motion trigger fires.
 
@@ -72,7 +72,7 @@ The `data/` package holds one TypedDict/dataclass per file. `data/__init__.py` d
 ### Config flow surface
 
 - `async_step_user` — camera selection; rejects a camera without `CameraEntityFeature.STREAM`, sets unique_id from the camera entity id (which is what enforces one camera per entry), reserves the port.
-- `async_step_reconfigure` — the only editor an entry has: camera, motion trigger and streaming options together. Changing the camera moves the entry's unique id with it and keeps the port and pairing, so the accessory does not have to be added to the Home app again; a camera another entry already publishes is rejected on the field. The motion sensor is offered as a `suggested_value`, never a `default` — a default is re-applied on submit, which makes the field impossible to clear.
+- `async_step_reconfigure` — the only editor an entry has: camera, motion trigger, doorbell sensor and streaming options together. Changing the camera moves the entry's unique id with it and keeps the port and pairing, so the accessory does not have to be added to the Home app again; a camera another entry already publishes is rejected on the field. The motion sensor is offered as a `suggested_value`, never a `default` — a default is re-applied on submit, which makes the field impossible to clear.
 
 ### One editor, no options flow
 
