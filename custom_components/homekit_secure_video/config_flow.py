@@ -16,6 +16,7 @@ from pyhap.util import generate_pincode, generate_setup_id
 from .const import (
     CONF_ALWAYS_ON_MOTION,
     CONF_CAMERA_ENTITY_ID,
+    CONF_DOORBELL_ENTITY_ID,
     CONF_MOTION_ENTITY_ID,
     CONF_PAIRING_CODE,
     CONF_REENCODE,
@@ -63,6 +64,12 @@ def _camera_schema(
         if default_config
         else None,
     )
+    doorbell_marker = vol.Optional(
+        CONF_DOORBELL_ENTITY_ID,
+        description={"suggested_value": default_config.get(CONF_DOORBELL_ENTITY_ID)}
+        if default_config
+        else None,
+    )
     always_on_default = (
         default_config.get("always_on_motion", DEFAULT_ALWAYS_ON_MOTION)
         if default_config
@@ -79,6 +86,9 @@ def _camera_schema(
                 domain=Platform.BINARY_SENSOR,
                 device_class=BinarySensorDeviceClass.MOTION,
             ),
+        ),
+        doorbell_marker: selector.EntitySelector(
+            selector.EntitySelectorConfig(domain=Platform.BINARY_SENSOR)
         ),
         vol.Optional(
             CONF_ALWAYS_ON_MOTION, default=always_on_default
@@ -179,7 +189,7 @@ class HomeKitSecureVideoFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
         self,
         user_input: HomeKitSecureVideoConfigData | None = None,
     ) -> config_entries.ConfigFlowResult:
-        """Let the user change the camera or the motion trigger of an entry."""
+        """Let the user change the camera and triggers of an entry."""
         errors: dict[str, str] = {}
         entry = self._get_reconfigure_entry()
         existing = cast("HomeKitSecureVideoConfigData", entry.data)

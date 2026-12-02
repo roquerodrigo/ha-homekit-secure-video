@@ -184,6 +184,7 @@ class HomeKitSecureVideoCameraAccessory(Camera):
         self._hass = hass
         self._camera_entity_id = config["camera_entity_id"]
         self._motion_entity_id = config.get("motion_entity_id")
+        self._doorbell_entity_id = config.get("doorbell_entity_id")
         self._always_on_motion = config.get("always_on_motion", False)
         self._ffmpeg_binary = get_ffmpeg_manager(hass).binary
         self._source_profile: HomeKitSecureVideoSourceProfile = source_profile or dict(
@@ -206,6 +207,7 @@ class HomeKitSecureVideoCameraAccessory(Camera):
         self._recorder_tasks: set[asyncio.Task[None]] = set()
         self._stopped = False
         self._unsubscribe_motion: Callable[[], None] | None = None
+        self._unsubscribe_doorbell: Callable[[], None] | None = None
 
         super().__init__(
             self._build_options(options, stream_address),
@@ -227,6 +229,9 @@ class HomeKitSecureVideoCameraAccessory(Camera):
             self.add_preload_service("MotionSensor", chars=["StatusActive"])
             if self._motion_entity_id or self._always_on_motion
             else None
+        )
+        self._doorbell_service = (
+            self.add_preload_service("Doorbell") if self._doorbell_entity_id else None
         )
         self._data_stream_transport = HomeKitSecureVideoDataStreamTransportService(
             data_stream_server,
@@ -349,7 +354,7 @@ class HomeKitSecureVideoCameraAccessory(Camera):
         self._recording_state_changed = callback
 
     async def run(self) -> None:
-        """Start reporting motion, either always on or from the linked sensor."""
+        """Start reporting motion and doorbell events from linked entities."""
         if self._always_on_motion:
             # Motion never clears, so HomeKit opens back-to-back recordings
             # and the camera ends up recording continuously.
@@ -363,6 +368,12 @@ class HomeKitSecureVideoCameraAccessory(Camera):
             self._async_update_motion_detected(
                 detected=self._hass.states.is_state(self._motion_entity_id, STATE_ON)
             )
+        if self._doorbell_entity_id and self._doorbell_service:
+            self._unsubscribe_doorbell = async_track_state_change_event(
+                self._hass,
+                [self._doorbell_entity_id],
+                self._async_handle_doorbell_event,
+            )
         await super().run()
 
     async def stop(self) -> None:
@@ -372,6 +383,9 @@ class HomeKitSecureVideoCameraAccessory(Camera):
         if self._unsubscribe_motion is not None:
             self._unsubscribe_motion()
             self._unsubscribe_motion = None
+        if self._unsubscribe_doorbell is not None:
+            self._unsubscribe_doorbell()
+            self._unsubscribe_doorbell = None
         for session in list(self._stream_sessions.values()):
             await session.async_stop()
         self._stream_sessions.clear()
@@ -518,6 +532,17 @@ class HomeKitSecureVideoCameraAccessory(Camera):
         if new_state is None:
             return
         self._async_update_motion_detected(detected=new_state.state == STATE_ON)
+
+    @callback
+    def _async_handle_doorbell_event(self, event: Event[EventStateChangedData]) -> None:
+        """Mirror the linked doorbell sensor onto the HomeKit doorbell service."""
+        new_state = event.data["new_state"]
+        if new_state is None or new_state.state != STATE_ON:
+            return
+        if self._doorbell_service is not None:
+            self._doorbell_service.get_characteristic(
+                "ProgrammableSwitchEvent"
+            ).set_value(0)
 
     def _async_update_motion_detected(self, *, detected: bool) -> None:
         """Push the motion state to the HomeKit characteristic."""

@@ -54,6 +54,7 @@ Go to **Settings → Devices & services → Add integration**, search for **Home
 |----------------------|-------------------------------------------------------------------------------|---------|
 | Camera               | The camera to publish. Only cameras that can serve a stream are accepted      |         |
 | Motion sensor        | The motion sensor whose detections start a recording                          |         |
+| Doorbell sensor      | The doorbell sensor that triggers doorbell ring notification                  |         |
 | Re-encode video      | Whether to re-encode the video for HomeKit. See Re-encoding below             | On      |
 | Always report motion | Record continuously. The motion sensor is ignored and iCloud fills up faster  | Off     |
 
@@ -75,6 +76,7 @@ Open the integration, select the three-dot menu of the camera and select **Recon
 |----------------------|----------------------------------------------------------------------------------------------|---------|
 | Camera               | The camera to publish. You can point the entry at another camera, or another stream of it   |         |
 | Motion sensor        | The motion sensor whose detections start a recording. Clear it to stop recording on motion  |         |
+| Doorbell sensor      | The doorbell sensor whose activation triggers doorbell notification.                        |         |
 | Always report motion | Record continuously                                                                          | Off     |
 | Maximum width        | The widest picture offered to HomeKit, a choice from 320 to 3840 pixels                      | 1920    |
 | Maximum height       | The tallest picture offered to HomeKit, a choice from 240 to 2160 pixels                     | 1080    |

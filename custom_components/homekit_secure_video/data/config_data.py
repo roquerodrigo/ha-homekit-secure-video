@@ -13,4 +13,5 @@ class HomeKitSecureVideoConfigData(TypedDict):
     pairing_code: str
     setup_id: str
     motion_entity_id: NotRequired[str]
+    doorbell_entity_id: NotRequired[str]
     always_on_motion: NotRequired[bool]
