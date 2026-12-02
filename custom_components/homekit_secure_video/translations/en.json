@@ -7,14 +7,14 @@
         "data": {
           "camera_entity_id": "Camera",
           "motion_entity_id": "Motion sensor",
-          "doorbell_entity_id": "Doorbell entity",
+          "doorbell_entity_id": "Doorbell sensor",
           "reencode": "Re-encode video",
           "always_on_motion": "Always report motion"
         },
         "data_description": {
           "camera_entity_id": "Only cameras that can serve a stream can be published.",
           "motion_entity_id": "Motion from this sensor is reported to HomeKit and triggers recordings.",
-          "doorbell_entity_id": "When this entity turns on, a doorbell press is sent to HomeKit.",
+          "doorbell_entity_id": "Each time this sensor turns on, a doorbell press is reported to HomeKit.",
           "reencode": "Leave on unless the camera already sends H.264 at level 4.0 or below and at a resolution of 1080p or less — a camera's secondary stream often does. Can be changed later by reconfiguring the entry.",
           "always_on_motion": "Records continuously: HomeKit is told motion never stops, so it keeps opening one recording after another. Ignores the motion sensor above and uses considerably more iCloud storage."
         }
@@ -25,7 +25,7 @@
         "data": {
           "camera_entity_id": "Camera",
           "motion_entity_id": "Motion sensor",
-          "doorbell_entity_id": "Doorbell entity",
+          "doorbell_entity_id": "Doorbell sensor",
           "always_on_motion": "Always report motion",
           "max_width": "Maximum width",
           "max_height": "Maximum height",
@@ -36,7 +36,7 @@
         "data_description": {
           "camera_entity_id": "Only cameras that can serve a stream can be published.",
           "motion_entity_id": "Motion from this sensor is reported to HomeKit and triggers recordings.",
-          "doorbell_entity_id": "When this entity turns on, a doorbell press is reported to HomeKit.",
+          "doorbell_entity_id": "Each time this sensor turns on, a doorbell press is reported to HomeKit.",
           "always_on_motion": "Records continuously: HomeKit is told motion never stops, so it keeps opening one recording after another. Ignores the motion sensor above and uses considerably more iCloud storage.",
           "reencode": "On, the video is re-encoded to exactly what HomeKit negotiates — the reliable choice, and the one that makes cameras work whose own stream HomeKit will not take. Costs about one CPU core per 1080p camera. Off, the camera's stream is passed through untouched apart from correcting an over-spec H.264 level, which is nearly free — measured at a tenth of a core for two cameras — but needs a camera that already sends a resolution HomeKit was offered.",
           "stream_audio": "Sends the camera's own audio to HomeKit as Opus, alongside the video. Has no effect when the camera sends no audio."
