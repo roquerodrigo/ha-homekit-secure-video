@@ -158,8 +158,8 @@ def config_entry(hass):
 
 
 @pytest.fixture
-def legacy_config_entry(hass):
-    """Return an existing entry that predates optional doorbell support."""
+def config_entry_without_doorbell(hass):
+    """Return an entry with no doorbell sensor linked."""
     entry = MockConfigEntry(
         domain=DOMAIN,
         title="Front Door",
