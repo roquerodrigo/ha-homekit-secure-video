@@ -61,6 +61,27 @@ async def test_user_step_creates_the_entry(
     assert len(result["data"]["setup_id"]) == 4
 
 
+async def test_user_step_stores_an_optional_doorbell_entity(
+    hass,
+    camera_state,
+    free_ports,
+    mock_accessory_driver,
+    mock_camera_accessory,
+    mock_data_stream_server,
+):
+    result = await _start_user_flow(hass)
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"],
+        {
+            "camera_entity_id": CAMERA_ENTITY_ID,
+            "doorbell_entity_id": "binary_sensor.front_doorbell",
+        },
+    )
+
+    assert result["type"] == data_entry_flow.FlowResultType.CREATE_ENTRY
+    assert result["data"]["doorbell_entity_id"] == "binary_sensor.front_doorbell"
+
+
 async def test_user_step_rejects_an_unknown_camera(hass):
     result = await _start_user_flow(hass)
     result = await hass.config_entries.flow.async_configure(
@@ -155,6 +176,38 @@ async def test_reconfigure_updates_the_linked_motion_sensor(
     assert result["type"] == data_entry_flow.FlowResultType.ABORT
     assert result["reason"] == "reconfigure_successful"
     assert setup_integration.data["motion_entity_id"] == "binary_sensor.hallway_motion"
+
+
+async def test_reconfigure_updates_the_doorbell_entity(
+    hass, camera_state, setup_integration
+):
+    result = await setup_integration.start_reconfigure_flow(hass)
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"],
+        {
+            "camera_entity_id": CAMERA_ENTITY_ID,
+            "doorbell_entity_id": "binary_sensor.front_doorbell",
+        },
+    )
+    await hass.async_block_till_done()
+
+    assert result["reason"] == "reconfigure_successful"
+    assert (
+        setup_integration.data["doorbell_entity_id"] == "binary_sensor.front_doorbell"
+    )
+
+
+async def test_reconfigure_drops_a_cleared_doorbell_entity(
+    hass, camera_state, setup_integration
+):
+    result = await setup_integration.start_reconfigure_flow(hass)
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"camera_entity_id": CAMERA_ENTITY_ID}
+    )
+    await hass.async_block_till_done()
+
+    assert result["reason"] == "reconfigure_successful"
+    assert "doorbell_entity_id" not in setup_integration.data
 
 
 async def test_reconfigure_switches_the_published_camera(
@@ -319,6 +372,7 @@ async def test_reconfigure_offers_the_streaming_options_too(
     assert offered == {
         "camera_entity_id",
         "motion_entity_id",
+        "doorbell_entity_id",
         "always_on_motion",
         "max_width",
         "max_height",

@@ -17,6 +17,7 @@ pytest_plugins = "pytest_homeassistant_custom_component"
 
 CAMERA_ENTITY_ID = "camera.front_door"
 MOTION_ENTITY_ID = "binary_sensor.front_door_motion"
+DOORBELL_ENTITY_ID = "binary_sensor.front_door_doorbell"
 PAIRING_CODE = "123-45-678"
 SETUP_URI = "X-HM://00PYAAAAAB1AB"
 SETUP_ID = "1AB2"
@@ -138,6 +139,27 @@ def mock_source_probe() -> Generator:
 
 @pytest.fixture
 def config_entry(hass):
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        title="Front Door",
+        version=3,
+        data={
+            "camera_entity_id": CAMERA_ENTITY_ID,
+            "motion_entity_id": MOTION_ENTITY_ID,
+            "doorbell_entity_id": DOORBELL_ENTITY_ID,
+            "port": HAP_PORT,
+            "pairing_code": PAIRING_CODE,
+            "setup_id": SETUP_ID,
+        },
+        unique_id=CAMERA_ENTITY_ID,
+    )
+    entry.add_to_hass(hass)
+    return entry
+
+
+@pytest.fixture
+def legacy_config_entry(hass):
+    """Return an existing entry that predates optional doorbell support."""
     entry = MockConfigEntry(
         domain=DOMAIN,
         title="Front Door",

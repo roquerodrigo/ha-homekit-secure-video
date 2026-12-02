@@ -17,7 +17,7 @@ from custom_components.homekit_secure_video.recording import (
 )
 from custom_components.homekit_secure_video.recording.source_probe import EMPTY_PROFILE
 
-from .conftest import CAMERA_ENTITY_ID, MOTION_ENTITY_ID
+from .conftest import CAMERA_ENTITY_ID, DOORBELL_ENTITY_ID, MOTION_ENTITY_ID
 
 MODULE = "custom_components.homekit_secure_video.accessory.camera_accessory"
 STREAMING_AVAILABLE = STREAMING_STATUS["AVAILABLE"]
@@ -84,6 +84,7 @@ def _build_accessory(hass, hap_driver, config_entry, data_stream_server):
 @pytest.fixture
 def accessory(hass, hap_driver, config_entry, camera_state, data_stream_server):
     hass.states.async_set(MOTION_ENTITY_ID, STATE_OFF, {"device_class": "motion"})
+    hass.states.async_set(DOORBELL_ENTITY_ID, STATE_OFF)
     return _build_accessory(hass, hap_driver, config_entry, data_stream_server)
 
 
@@ -102,6 +103,20 @@ def _session_info():
 
 async def test_accessory_publishes_a_motion_service(accessory):
     assert accessory.get_service("MotionSensor") is not None
+
+
+async def test_accessory_publishes_a_doorbell_service(accessory):
+    assert accessory.get_service("Doorbell") is not None
+
+
+async def test_accessory_omits_doorbell_service_without_configured_entity(
+    hass, hap_driver, legacy_config_entry, camera_state, data_stream_server
+):
+    accessory = _build_accessory(
+        hass, hap_driver, legacy_config_entry, data_stream_server
+    )
+
+    assert accessory.get_service("Doorbell") is None
 
 
 async def test_accessory_advertises_the_camera_entity_as_serial(accessory):
@@ -279,6 +294,54 @@ async def test_stop_releases_the_motion_subscription(hass, accessory):
         "MotionDetected"
     )
     assert detected.value is False
+
+
+async def test_doorbell_turn_on_emits_single_press(hass, accessory):
+    with patch.object(accessory, "publish") as publish:
+        await accessory.run()
+        hass.states.async_set(DOORBELL_ENTITY_ID, STATE_ON)
+        await hass.async_block_till_done()
+        hass.states.async_set(DOORBELL_ENTITY_ID, STATE_OFF)
+        await hass.async_block_till_done()
+        hass.states.async_set(DOORBELL_ENTITY_ID, STATE_ON)
+        await hass.async_block_till_done()
+
+    assert publish.call_count == 2
+    assert [call.args[0] for call in publish.call_args_list] == [0, 0]
+    assert all(
+        call.args[1].display_name == "ProgrammableSwitchEvent"
+        for call in publish.call_args_list
+    )
+    await accessory.stop()
+
+
+async def test_doorbell_press_does_not_change_motion_or_recording(hass, accessory):
+    motion = accessory.get_service("MotionSensor").get_characteristic("MotionDetected")
+    resume_recording = MagicMock()
+    stop_recording = MagicMock()
+    accessory._recording_management.resume_recording = resume_recording
+    accessory._recording_management.stop_recording = stop_recording
+
+    await accessory.run()
+    resume_recording.reset_mock()
+    stop_recording.reset_mock()
+    hass.states.async_set(DOORBELL_ENTITY_ID, STATE_ON)
+    await hass.async_block_till_done()
+
+    assert motion.value is False
+    resume_recording.assert_not_called()
+    stop_recording.assert_not_called()
+    await accessory.stop()
+
+
+async def test_stop_releases_the_doorbell_subscription(hass, accessory):
+    with patch.object(accessory, "publish") as publish:
+        await accessory.run()
+        await accessory.stop()
+        hass.states.async_set(DOORBELL_ENTITY_ID, STATE_ON)
+        await hass.async_block_till_done()
+
+    publish.assert_not_called()
 
 
 async def test_status_callback_fires_on_streaming_changes(accessory):
