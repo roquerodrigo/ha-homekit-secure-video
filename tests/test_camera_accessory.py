@@ -6,7 +6,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 from uuid import uuid4
 
 import pytest
-from homeassistant.const import STATE_OFF, STATE_ON
+from homeassistant.const import STATE_OFF, STATE_ON, STATE_UNAVAILABLE
 from pyhap.camera import STREAMING_STATUS
 
 from custom_components.homekit_secure_video.accessory import (
@@ -110,13 +110,48 @@ async def test_accessory_publishes_a_doorbell_service(accessory):
 
 
 async def test_accessory_omits_doorbell_service_without_configured_entity(
-    hass, hap_driver, legacy_config_entry, camera_state, data_stream_server
+    hass, hap_driver, config_entry_without_doorbell, camera_state, data_stream_server
 ):
     accessory = _build_accessory(
-        hass, hap_driver, legacy_config_entry, data_stream_server
+        hass, hap_driver, config_entry_without_doorbell, data_stream_server
     )
 
     assert accessory.get_service("Doorbell") is None
+
+
+async def test_linking_a_doorbell_keeps_the_instance_ids_already_assigned(
+    hass, hap_driver, config_entry_without_doorbell, camera_state, data_stream_server
+):
+    def instance_ids(accessory):
+        return {
+            (
+                service.display_name,
+                characteristic.display_name,
+                accessory.iid_manager.get_iid(characteristic),
+            )
+            for service in accessory.services
+            for characteristic in service.characteristics
+        }
+
+    without_doorbell = instance_ids(
+        _build_accessory(
+            hass, hap_driver, config_entry_without_doorbell, data_stream_server
+        )
+    )
+    hass.config_entries.async_update_entry(
+        config_entry_without_doorbell,
+        data={
+            **config_entry_without_doorbell.data,
+            "doorbell_entity_id": DOORBELL_ENTITY_ID,
+        },
+    )
+    with_doorbell = instance_ids(
+        _build_accessory(
+            hass, hap_driver, config_entry_without_doorbell, data_stream_server
+        )
+    )
+
+    assert without_doorbell < with_doorbell
 
 
 async def test_accessory_advertises_the_camera_entity_as_serial(accessory):
@@ -312,6 +347,30 @@ async def test_doorbell_turn_on_emits_single_press(hass, accessory):
         call.args[1].display_name == "ProgrammableSwitchEvent"
         for call in publish.call_args_list
     )
+    await accessory.stop()
+
+
+async def test_doorbell_attribute_update_is_not_another_press(hass, accessory):
+    with patch.object(accessory, "publish") as publish:
+        await accessory.run()
+        hass.states.async_set(DOORBELL_ENTITY_ID, STATE_ON)
+        await hass.async_block_till_done()
+        hass.states.async_set(DOORBELL_ENTITY_ID, STATE_ON, {"friendly_name": "Bell"})
+        await hass.async_block_till_done()
+
+    assert publish.call_count == 1
+    await accessory.stop()
+
+
+async def test_doorbell_returning_from_unavailable_is_not_a_press(hass, accessory):
+    with patch.object(accessory, "publish") as publish:
+        await accessory.run()
+        hass.states.async_set(DOORBELL_ENTITY_ID, STATE_UNAVAILABLE)
+        await hass.async_block_till_done()
+        hass.states.async_set(DOORBELL_ENTITY_ID, STATE_ON)
+        await hass.async_block_till_done()
+
+    publish.assert_not_called()
     await accessory.stop()
 
 

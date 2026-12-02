@@ -10,7 +10,7 @@ from uuid import UUID
 
 from homeassistant.components import camera
 from homeassistant.components.ffmpeg import get_ffmpeg_manager
-from homeassistant.const import STATE_ON
+from homeassistant.const import STATE_OFF, STATE_ON
 from homeassistant.core import callback
 from homeassistant.helpers.event import async_track_state_change_event
 from pyhap.camera import (
@@ -96,9 +96,8 @@ VIDEO_LEVELS: tuple[bytes, ...] = (
     VIDEO_CODEC_PARAM_LEVEL_TYPES["TYPE3_2"],
     VIDEO_CODEC_PARAM_LEVEL_TYPES["TYPE4_0"],
 )
-# HomeKit tops out at H.264 level 4.0 for cameras; ffprobe reports levels
-# multiplied by ten.
 HAP_PROTOCOL_VERSION = "1.1.0"
+DOORBELL_SINGLE_PRESS = 0
 PROTOCOL_INFORMATION_UUID = UUID("000000A2-0000-1000-8000-0026BB765291")
 PROTOCOL_VERSION_UUID = UUID("00000037-0000-1000-8000-0026BB765291")
 STREAM_ACTIVE = "Active"
@@ -230,9 +229,6 @@ class HomeKitSecureVideoCameraAccessory(Camera):
             if self._motion_entity_id or self._always_on_motion
             else None
         )
-        self._doorbell_service = (
-            self.add_preload_service("Doorbell") if self._doorbell_entity_id else None
-        )
         self._data_stream_transport = HomeKitSecureVideoDataStreamTransportService(
             data_stream_server,
             driver.shared_key_for,
@@ -264,6 +260,16 @@ class HomeKitSecureVideoCameraAccessory(Camera):
         if self._motion_service is not None:
             self._recording_management.service.add_linked_service(self._motion_service)
             self._async_update_motion_sensor_active()
+        # Added after every other service: pyhap numbers instance ids in the
+        # order services are added, and a paired hub keeps the ones it already
+        # knows, so linking a doorbell later must not shift any of them.
+        self._doorbell_press = (
+            self.add_preload_service("Doorbell").get_characteristic(
+                "ProgrammableSwitchEvent"
+            )
+            if self._doorbell_entity_id
+            else None
+        )
         self._warn_about_unusable_source()
 
     @property
@@ -368,7 +374,7 @@ class HomeKitSecureVideoCameraAccessory(Camera):
             self._async_update_motion_detected(
                 detected=self._hass.states.is_state(self._motion_entity_id, STATE_ON)
             )
-        if self._doorbell_entity_id and self._doorbell_service:
+        if self._doorbell_entity_id and self._doorbell_press:
             self._unsubscribe_doorbell = async_track_state_change_event(
                 self._hass,
                 [self._doorbell_entity_id],
@@ -535,14 +541,20 @@ class HomeKitSecureVideoCameraAccessory(Camera):
 
     @callback
     def _async_handle_doorbell_event(self, event: Event[EventStateChangedData]) -> None:
-        """Mirror the linked doorbell sensor onto the HomeKit doorbell service."""
+        """Report a press to HomeKit each time the linked sensor turns on."""
+        old_state = event.data["old_state"]
         new_state = event.data["new_state"]
-        if new_state is None or new_state.state != STATE_ON:
+        # An attribute update while on, or a sensor coming back from
+        # unavailable, is not a new press.
+        if (
+            self._doorbell_press is None
+            or old_state is None
+            or old_state.state != STATE_OFF
+            or new_state is None
+            or new_state.state != STATE_ON
+        ):
             return
-        if self._doorbell_service is not None:
-            self._doorbell_service.get_characteristic(
-                "ProgrammableSwitchEvent"
-            ).set_value(0)
+        self._doorbell_press.set_value(DOORBELL_SINGLE_PRESS)
 
     def _async_update_motion_detected(self, *, detected: bool) -> None:
         """Push the motion state to the HomeKit characteristic."""
