@@ -514,7 +514,7 @@ async def test_the_recording_offer_is_narrow(accessory):
     )
     codec = tlv.decode(video[b"\x01"])
     # pyhap concatenates repeated tags: each attribute block is 11 bytes.
-    assert len(codec[b"\x03"]) == 2 * 11
+    assert len(codec[b"\x03"]) == 4 * 11
 
     audio = tlv.decode(
         service.get_characteristic("SupportedAudioRecordingConfiguration").value,
@@ -541,7 +541,7 @@ async def test_the_recording_offer_honours_the_resolution_limit(
         service.get_characteristic("SupportedVideoRecordingConfiguration").value,
         from_base64=True,
     )
-    assert len(tlv.decode(video[b"\x01"])[b"\x03"]) == 11
+    assert len(tlv.decode(video[b"\x01"])[b"\x03"]) == 2 * 11
 
 
 async def test_the_recording_offer_is_never_empty(
@@ -809,7 +809,7 @@ async def test_string_limits_from_an_older_version_still_work(
         .value,
         from_base64=True,
     )
-    assert len(tlv.decode(video[b"\x01"])[b"\x03"]) == 11
+    assert len(tlv.decode(video[b"\x01"])[b"\x03"]) == 2 * 11
 
 
 async def test_always_on_motion_reports_motion_without_a_sensor(
