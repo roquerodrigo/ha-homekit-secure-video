@@ -35,6 +35,8 @@ DEFAULT_STREAM_AUDIO = True
 MIN_FPS = 10
 MAX_FPS = 60
 
+APPLE_WATCH_RESOLUTION: tuple[int, int, int] = (320, 240, 15)
+
 # The resolutions a controller may request for the live stream. HomeKit picks
 # from this list in ways that do not always follow the display it renders on,
 # so it mirrors what Scrypted offers rather than trying to be clever.
@@ -47,7 +49,16 @@ SUPPORTED_RESOLUTIONS: tuple[tuple[int, int, int], ...] = (
     (960, 540, 30),
     (640, 360, 30),
     # Requested by Apple Watch.
-    (320, 240, 15),
+    APPLE_WATCH_RESOLUTION,
+)
+
+SQUARE_SUPPORTED_RESOLUTIONS: tuple[tuple[int, int, int], ...] = (
+    (1440, 1440, 30),
+    (1080, 1080, 30),
+    (720, 720, 30),
+    (480, 480, 30),
+    # Requested by Apple Watch.
+    APPLE_WATCH_RESOLUTION,
 )
 
 # HomeKit expects a camera to serve several streams at once — a phone, a Mac

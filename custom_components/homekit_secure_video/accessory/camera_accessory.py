@@ -31,6 +31,7 @@ from ..const import (
     LOGGER,
     MANUFACTURER,
     MODEL,
+    SQUARE_SUPPORTED_RESOLUTIONS,
     STREAM_COUNT,
     SUPPORTED_RESOLUTIONS,
 )
@@ -47,10 +48,15 @@ from ..recording.constants import (
     DEFAULT_FRAGMENT_MILLISECONDS,
     DEFAULT_PREBUFFER_MILLISECONDS,
     RECORDING_RESOLUTIONS,
+    SQUARE_RECORDING_RESOLUTIONS,
     HomeKitSecureVideoAudioSampleRate,
 )
 from ..recording.source_probe import EMPTY_PROFILE
-from ..source_limits import limited_frame_rate, limited_resolutions
+from ..source_limits import (
+    catalogue_for_source,
+    limited_frame_rate,
+    limited_resolutions,
+)
 from ..streaming import (
     HomeKitSecureVideoLiveStreamCommand,
     HomeKitSecureVideoLiveStreamSession,
@@ -500,7 +506,11 @@ class HomeKitSecureVideoCameraAccessory(Camera):
         resolutions = [
             [width, height, min(fps, frame_rate)]
             for width, height, fps in limited_resolutions(
-                SUPPORTED_RESOLUTIONS,
+                catalogue_for_source(
+                    SUPPORTED_RESOLUTIONS,
+                    SQUARE_SUPPORTED_RESOLUTIONS,
+                    self._source_profile,
+                ),
                 self._source_profile,
                 max_width,
                 max_height,
@@ -601,7 +611,11 @@ class HomeKitSecureVideoCameraAccessory(Camera):
             limited_frame_rate(self._source_profile, max_fps)
         )
         resolutions = limited_resolutions(
-            RECORDING_RESOLUTIONS,
+            catalogue_for_source(
+                RECORDING_RESOLUTIONS,
+                SQUARE_RECORDING_RESOLUTIONS,
+                self._source_profile,
+            ),
             self._source_profile,
             max_width,
             max_height,

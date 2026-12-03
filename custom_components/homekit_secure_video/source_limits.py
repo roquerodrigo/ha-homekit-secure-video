@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Final
 
 if TYPE_CHECKING:
     from .data import HomeKitSecureVideoSourceProfile
 
 type Resolution = tuple[int, int, int]
+
+SQUARE_ASPECT_RATIO_THRESHOLD: Final = 0.95
 
 
 def limited_frame_rate(
@@ -24,6 +26,30 @@ def limited_frame_rate(
     if frame_rate is None:
         return max_fps
     return max(1, min(max_fps, round(frame_rate)))
+
+
+def catalogue_for_source(
+    catalogue: tuple[Resolution, ...],
+    square_catalogue: tuple[Resolution, ...],
+    source_profile: HomeKitSecureVideoSourceProfile,
+) -> tuple[Resolution, ...]:
+    """
+    Choose the catalogue matching the probed source shape.
+
+    A known square source uses square resolutions to avoid letterboxing.
+    Unknown and rectangular sources keep the existing catalogue unchanged.
+    The live square catalogue includes the 320x240 option requested by Apple
+    Watch.
+    """
+    width = source_profile.get("width")
+    height = source_profile.get("height")
+    if (
+        width is not None
+        and height is not None
+        and min(width, height) / max(width, height) >= SQUARE_ASPECT_RATIO_THRESHOLD
+    ):
+        return square_catalogue
+    return catalogue
 
 
 def limited_resolutions(
@@ -47,13 +73,13 @@ def limited_resolutions(
     and never recorded again, while the 1920x1080 camera beside it carried on.
     Such a camera is therefore offered the smallest entry alone, so the upscale
     is as small as the catalogue allows instead of whatever HomeKit picks.
+
     """
     width = source_profile.get("width")
     height = source_profile.get("height")
     if width is not None and height is not None:
         max_width = min(max_width, width)
         max_height = min(max_height, height)
-
     return _within(catalogue, max_width, max_height, frame_rate) or (
         _smallest(catalogue, frame_rate),
     )
