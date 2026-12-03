@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.2.2](https://github.com/roquerodrigo/ha-homekit-secure-video/compare/v0.2.1...v0.2.2) (2026-12-03)
+
+Cameras can now ring a HomeKit doorbell when a linked Home Assistant sensor turns on.
+
+### New features
+
+- A doorbell sensor can now be linked to a camera when adding or reconfiguring it, and each time it turns on, HomeKit shows a doorbell notification. ([#62](https://github.com/roquerodrigo/ha-homekit-secure-video/pull/62))
+
 ## [0.2.1](https://github.com/roquerodrigo/ha-homekit-secure-video/compare/v0.2.0...v0.2.1) (2026-11-26)
 
 Motion-triggered recordings now end reliably once the home hub knows the motion is over.
