@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.2.3](https://github.com/roquerodrigo/ha-homekit-secure-video/compare/v0.2.2...v0.2.3) (2026-12-04)
+
+### New features
+
+- Square cameras, such as many video doorbells, are now offered square resolutions (up to 1440x1440 for live view, 720x720 or 1080x1080 for recording), which removes the black bars in HomeKit. ([#64](https://github.com/roquerodrigo/ha-homekit-secure-video/pull/64))
+
 ## [0.2.2](https://github.com/roquerodrigo/ha-homekit-secure-video/compare/v0.2.1...v0.2.2) (2026-12-03)
 
 Cameras can now ring a HomeKit doorbell when a linked Home Assistant sensor turns on.
