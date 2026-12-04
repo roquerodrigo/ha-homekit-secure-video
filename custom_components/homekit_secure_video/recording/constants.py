@@ -57,8 +57,8 @@ RECORDING_RESOLUTIONS: Final[tuple[tuple[int, int, int], ...]] = (
 )
 
 SQUARE_RECORDING_RESOLUTIONS: Final[tuple[tuple[int, int, int], ...]] = (
-    (1080, 1080, 30),
     (720, 720, 30),
+    (1080, 1080, 30),
 )
 
 MAX_CHUNK_SIZE: Final = 0x40000

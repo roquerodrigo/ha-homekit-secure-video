@@ -48,7 +48,6 @@ SUPPORTED_RESOLUTIONS: tuple[tuple[int, int, int], ...] = (
     (1280, 720, 30),
     (960, 540, 30),
     (640, 360, 30),
-    # Requested by Apple Watch.
     APPLE_WATCH_RESOLUTION,
 )
 
@@ -57,7 +56,6 @@ SQUARE_SUPPORTED_RESOLUTIONS: tuple[tuple[int, int, int], ...] = (
     (1080, 1080, 30),
     (720, 720, 30),
     (480, 480, 30),
-    # Requested by Apple Watch.
     APPLE_WATCH_RESOLUTION,
 )
 

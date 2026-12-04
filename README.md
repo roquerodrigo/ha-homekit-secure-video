@@ -112,7 +112,7 @@ Home Assistant publishes each camera on your local network as a HomeKit camera o
 
 When you open the live view, Home Assistant reads the camera's stream and sends it to the Home app. While the camera is set to **Stream & Allow Recording**, Home Assistant keeps reading the camera so that it always holds the last few seconds. When the motion sensor turns on, the home hub starts a recording, receives those seconds and then the live footage until the motion ends. A clip lasts at most 3 minutes. With **Always report motion**, the hub starts one clip after another.
 
-HomeKit picks the recording quality: 1280x720 or 1920x1080, at 15 or 30 frames per second, within the maximums you set and, as far as these sizes allow, no larger than what the camera sends. HomeKit only takes 16:9 pictures, so a re-encoded camera with another shape gets black bars.
+HomeKit picks the recording quality: 1280x720 or 1920x1080, at 15 or 30 frames per second, within the maximums you set and, as far as these sizes allow, no larger than what the camera sends. A square camera, such as many video doorbells, is offered 720x720 or 1080x1080 instead, for recording and live view alike. HomeKit takes only 16:9 and square pictures, so a re-encoded camera with any other shape, such as 4:3, gets black bars.
 
 The pairing and the recording settings HomeKit chose are kept across restarts, so the camera comes back in the Home app on its own. If the camera drops out, Home Assistant reconnects to it automatically.
 
