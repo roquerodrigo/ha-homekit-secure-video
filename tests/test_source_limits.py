@@ -5,11 +5,19 @@ from __future__ import annotations
 import pytest
 
 from custom_components.homekit_secure_video.source_limits import (
+    catalogue_for_source,
     limited_frame_rate,
     limited_resolutions,
 )
 
 CATALOGUE = ((1280, 720, 30), (1920, 1080, 30))
+SQUARE_CATALOGUE = (
+    (1440, 1440, 30),
+    (1080, 1080, 30),
+    (720, 720, 30),
+    (480, 480, 30),
+    (320, 240, 15),
+)
 UNKNOWN: dict[str, object] = {}
 
 
@@ -47,6 +55,54 @@ def test_a_camera_below_the_cap_is_never_offered_more_than_it_sends():
     )
 
 
+def test_a_square_camera_uses_square_resolutions_and_keeps_the_watch_option():
+    source = _source(1536, 1536)
+    catalogue = catalogue_for_source(CATALOGUE, SQUARE_CATALOGUE, source)
+    assert limited_resolutions(
+        catalogue,
+        source,
+        1920,
+        1080,
+        30,
+    ) == (
+        (1080, 1080, 30),
+        (720, 720, 30),
+        (480, 480, 30),
+        (320, 240, 15),
+    )
+
+
+def test_a_source_at_the_square_threshold_uses_square_resolutions():
+    source = _source(1000, 950)
+    catalogue = catalogue_for_source(CATALOGUE, SQUARE_CATALOGUE, source)
+    assert limited_resolutions(
+        catalogue,
+        source,
+        1920,
+        1080,
+        30,
+    ) == (
+        (720, 720, 30),
+        (480, 480, 30),
+        (320, 240, 15),
+    )
+
+
+def test_a_rectangular_source_keeps_the_rectangular_catalogue():
+    source = _source(1920, 1080)
+    catalogue = catalogue_for_source(CATALOGUE, SQUARE_CATALOGUE, source)
+    assert limited_resolutions(
+        catalogue,
+        source,
+        1920,
+        1080,
+        30,
+    ) == (
+        (1280, 720, 30),
+        (1920, 1080, 30),
+    )
+
+
 def test_a_camera_below_every_entry_is_offered_the_smallest_one_alone():
     """HomeKit only negotiates a frame size and shape it knows, so the upscale
     and the pillarboxing are unavoidable — but offering just the smallest entry
@@ -63,7 +119,8 @@ def test_a_tiny_camera_is_never_offered_a_frame_it_would_be_blown_up_to():
 
 
 def test_an_unprobed_camera_falls_back_to_the_catalogue():
-    assert limited_resolutions(CATALOGUE, UNKNOWN, 1920, 1080, 30) == (
+    catalogue = catalogue_for_source(CATALOGUE, SQUARE_CATALOGUE, UNKNOWN)
+    assert limited_resolutions(catalogue, UNKNOWN, 1920, 1080, 30) == (
         (1280, 720, 30),
         (1920, 1080, 30),
     )
