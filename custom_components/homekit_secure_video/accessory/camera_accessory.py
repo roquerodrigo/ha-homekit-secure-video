@@ -657,7 +657,9 @@ class HomeKitSecureVideoCameraAccessory(Camera):
         codec = self._source_profile.get("video_codec")
         width = self._source_profile.get("width")
         height = self._source_profile.get("height")
-        largest_width, largest_height, _ = RECORDING_RESOLUTIONS[-1]
+        largest_width, largest_height, _ = catalogue_for_source(
+            RECORDING_RESOLUTIONS, SQUARE_RECORDING_RESOLUTIONS, self._source_profile
+        )[-1]
         if (
             width is not None
             and height is not None

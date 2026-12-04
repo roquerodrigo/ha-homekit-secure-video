@@ -34,12 +34,13 @@ def catalogue_for_source(
     source_profile: HomeKitSecureVideoSourceProfile,
 ) -> tuple[Resolution, ...]:
     """
-    Choose the catalogue matching the probed source shape.
+    Return the catalogue matching the shape of the camera's picture.
 
-    A known square source uses square resolutions to avoid letterboxing.
-    Unknown and rectangular sources keep the existing catalogue unchanged.
-    The live square catalogue includes the 320x240 option requested by Apple
-    Watch.
+    A square picture squeezed into a 16:9 frame is mostly black bars, and
+    HomeKit negotiates square frames as readily as 16:9 ones, so a square or
+    near-square source is offered the square catalogue. A source of unknown
+    shape keeps the 16:9 one: offering both would double what HomeKit is asked
+    to choose from, and it fails to choose at all when offered too much.
     """
     width = source_profile.get("width")
     height = source_profile.get("height")
@@ -73,13 +74,13 @@ def limited_resolutions(
     and never recorded again, while the 1920x1080 camera beside it carried on.
     Such a camera is therefore offered the smallest entry alone, so the upscale
     is as small as the catalogue allows instead of whatever HomeKit picks.
-
     """
     width = source_profile.get("width")
     height = source_profile.get("height")
     if width is not None and height is not None:
         max_width = min(max_width, width)
         max_height = min(max_height, height)
+
     return _within(catalogue, max_width, max_height, frame_rate) or (
         _smallest(catalogue, frame_rate),
     )

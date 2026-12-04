@@ -167,3 +167,20 @@ def test_an_oversized_source_is_measured_against_the_capped_offer(hass, config_e
     raised = _issue(hass, config_entry, ISSUE_OVERSIZED_SOURCE)
     assert raised is not None
     assert raised.translation_placeholders["offered_resolution"] == "1280x720"
+
+
+def test_an_oversized_square_source_is_measured_against_the_square_offer(
+    hass, config_entry
+):
+    hass.config_entries.async_update_entry(config_entry, options={"reencode": False})
+
+    async_review_camera_source(
+        hass,
+        config_entry,
+        _profile(video_codec="h264", width=1536, height=1536),
+        has_stream_source=True,
+    )
+
+    raised = _issue(hass, config_entry, ISSUE_OVERSIZED_SOURCE)
+    assert raised is not None
+    assert raised.translation_placeholders["offered_resolution"] == "1080x1080"

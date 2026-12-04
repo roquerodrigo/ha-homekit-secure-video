@@ -7,7 +7,8 @@ from typing import TYPE_CHECKING, cast
 from homeassistant.helpers import issue_registry
 
 from .const import DEFAULT_REENCODE, DOMAIN
-from .recording.constants import RECORDING_RESOLUTIONS
+from .recording.constants import RECORDING_RESOLUTIONS, SQUARE_RECORDING_RESOLUTIONS
+from .source_limits import catalogue_for_source
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -46,7 +47,9 @@ def async_review_camera_source(
     codec = source_profile.get("video_codec")
     width = source_profile.get("width")
     height = source_profile.get("height")
-    largest_width, largest_height, _ = RECORDING_RESOLUTIONS[-1]
+    largest_width, largest_height, _ = catalogue_for_source(
+        RECORDING_RESOLUTIONS, SQUARE_RECORDING_RESOLUTIONS, source_profile
+    )[-1]
     # The caps narrow what is offered below the catalogue; a copied stream
     # larger than the offer is what HomeKit was not asked to accept.
     largest_width = min(largest_width, int(options.get("max_width", largest_width)))
