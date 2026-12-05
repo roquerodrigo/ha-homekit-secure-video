@@ -9,8 +9,10 @@ if TYPE_CHECKING:
     from ..data import HomeKitSecureVideoStreamRequest
 
 VIDEO_PAYLOAD_TYPE = 99
+# Also the audio packet size: RTP cannot split an Opus packet, so ffmpeg aborts
+# the whole stream, video included, on any frame larger than the payload room
+# left by the RTP and SRTP headers. A 60 ms frame at 24 kbps already is.
 PACKET_SIZE = 1316
-AUDIO_PACKET_SIZE = 188
 BITRATE_BUFFER_FACTOR = 4
 KEYFRAME_INTERVAL_SECONDS = 2
 
@@ -167,7 +169,7 @@ class HomeKitSecureVideoLiveStreamCommand:
         port = self.request["a_port"]
         return (
             f"srtp://{address}:{port}?rtcpport={port}"
-            f"&localrtpport={port}&pkt_size={AUDIO_PACKET_SIZE}"
+            f"&localrtpport={port}&pkt_size={PACKET_SIZE}"
         )
 
     @property

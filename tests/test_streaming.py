@@ -260,6 +260,13 @@ def test_audio_goes_to_its_own_encrypted_port():
     assert audio[audio.index("-ssrc") + 1] == "54321"
 
 
+def test_audio_packets_fit_a_long_opus_frame():
+    request = {**AUDIO_REQUEST, "a_packet_time": 60, "a_max_bitrate": 64}
+    audio = _audio_output(_audio_command(request).arguments)
+
+    assert audio[-1].endswith("&pkt_size=1316")
+
+
 def test_audio_uses_the_negotiated_payload_type():
     arguments = _audio_command().arguments
 
