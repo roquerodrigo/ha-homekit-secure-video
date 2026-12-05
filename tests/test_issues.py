@@ -45,7 +45,9 @@ def test_a_healthy_camera_raises_nothing(hass, config_entry):
     assert _issue(hass, config_entry, ISSUE_OVERSIZED_SOURCE) is None
 
 
-def test_an_unsupported_codec_raises_an_issue(hass, config_entry):
+def test_an_unsupported_codec_raises_an_issue_while_copying(hass, config_entry):
+    hass.config_entries.async_update_entry(config_entry, options={"reencode": False})
+
     async_review_camera_source(
         hass, config_entry, _profile(video_codec="hevc"), has_stream_source=True
     )
@@ -53,6 +55,16 @@ def test_an_unsupported_codec_raises_an_issue(hass, config_entry):
     raised = _issue(hass, config_entry, ISSUE_UNSUPPORTED_CODEC)
     assert raised is not None
     assert raised.translation_placeholders["codec"] == "hevc"
+
+
+def test_an_unsupported_codec_is_not_an_issue_while_re_encoding(hass, config_entry):
+    hass.config_entries.async_update_entry(config_entry, options={"reencode": True})
+
+    async_review_camera_source(
+        hass, config_entry, _profile(video_codec="hevc"), has_stream_source=True
+    )
+
+    assert _issue(hass, config_entry, ISSUE_UNSUPPORTED_CODEC) is None
 
 
 def test_an_oversized_source_raises_an_issue_only_while_copying(hass, config_entry):
@@ -84,6 +96,8 @@ def test_an_oversized_source_is_not_an_issue_while_re_encoding(hass, config_entr
 
 
 def test_a_resolved_problem_withdraws_its_issue(hass, config_entry):
+    hass.config_entries.async_update_entry(config_entry, options={"reencode": False})
+
     async_review_camera_source(
         hass, config_entry, _profile(video_codec="hevc"), has_stream_source=True
     )
@@ -95,6 +109,8 @@ def test_a_resolved_problem_withdraws_its_issue(hass, config_entry):
 
 
 def test_removing_an_entry_withdraws_every_issue(hass, config_entry):
+    hass.config_entries.async_update_entry(config_entry, options={"reencode": False})
+
     async_review_camera_source(
         hass, config_entry, _profile(video_codec="hevc"), has_stream_source=False
     )

@@ -691,11 +691,20 @@ class HomeKitSecureVideoCameraAccessory(Camera):
                     largest_height,
                 )
         if codec is not None and codec != "h264":
-            LOGGER.warning(
-                "Camera %s sends %s; HomeKit only accepts H.264",
-                self._camera_entity_id,
-                codec,
-            )
+            if self._reencode:
+                LOGGER.info(
+                    "Camera %s sends %s; it is re-encoded to the H.264 HomeKit accepts",
+                    self._camera_entity_id,
+                    codec,
+                )
+            else:
+                LOGGER.warning(
+                    "Camera %s sends %s and re-encoding is off — HomeKit only "
+                    "plays H.264, so live video will not show. Switch the camera "
+                    "to H.264, or turn re-encoding on",
+                    self._camera_entity_id,
+                    codec,
+                )
         if level is not None and level > MAX_HOMEKIT_H264_LEVEL:
             handling = (
                 "re-encoded to what HomeKit negotiated"

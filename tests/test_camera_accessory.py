@@ -673,10 +673,15 @@ async def test_an_unusable_level_is_reported(
     assert "level 4.1" in caplog.text
 
 
-async def test_a_codec_homekit_cannot_use_is_reported(
+async def test_a_codec_homekit_cannot_use_is_reported_as_re_encoded(
     hass, hap_driver, config_entry, camera_state, data_stream_server, caplog
 ):
-    with patch(f"{MODULE}.get_ffmpeg_manager") as ffmpeg_manager:
+    import logging
+
+    with (
+        caplog.at_level(logging.INFO),
+        patch(f"{MODULE}.get_ffmpeg_manager") as ffmpeg_manager,
+    ):
         ffmpeg_manager.return_value.binary = "ffmpeg"
         HomeKitSecureVideoCameraAccessory(
             hap_driver,
@@ -687,7 +692,35 @@ async def test_a_codec_homekit_cannot_use_is_reported(
             {**EMPTY_SOURCE, "video_codec": "hevc"},
         )
 
-    assert "only accepts H.264" in caplog.text
+    assert "it is re-encoded to the H.264" in caplog.text
+    assert not any(
+        record.levelno >= logging.WARNING and "hevc" in record.getMessage()
+        for record in caplog.records
+    )
+
+
+async def test_a_codec_homekit_cannot_use_is_a_warning_when_copying(
+    hass, hap_driver, config_entry, camera_state, data_stream_server, caplog
+):
+    import logging
+
+    hass.config_entries.async_update_entry(config_entry, options={"reencode": False})
+
+    with (
+        caplog.at_level(logging.WARNING),
+        patch(f"{MODULE}.get_ffmpeg_manager") as ffmpeg_manager,
+    ):
+        ffmpeg_manager.return_value.binary = "ffmpeg"
+        HomeKitSecureVideoCameraAccessory(
+            hap_driver,
+            hass,
+            config_entry,
+            "127.0.0.1",
+            data_stream_server,
+            {**EMPTY_SOURCE, "video_codec": "hevc"},
+        )
+
+    assert "HomeKit only plays H.264" in caplog.text
 
 
 async def test_an_oversized_source_is_reported_as_scaled_when_re_encoding(

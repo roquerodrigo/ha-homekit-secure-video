@@ -95,7 +95,7 @@
     },
     "unsupported_codec": {
       "title": "{entry}: the camera sends a video codec HomeKit cannot play",
-      "description": "`{camera}` sends {codec}, and HomeKit only accepts H.264. Live video and recordings will not work until the camera is switched to H.264 — most cameras offer it on a secondary stream."
+      "description": "`{camera}` sends {codec}, and HomeKit only plays H.264. With re-encoding off, live video will not show until the camera is switched to H.264 — most cameras offer it on a secondary stream. Turning re-encoding on converts the video instead, at the cost of CPU. Recordings are re-encoded either way."
     },
     "oversized_source": {
       "title": "{entry}: the camera sends a larger picture than HomeKit negotiated",
