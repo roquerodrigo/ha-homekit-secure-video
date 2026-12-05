@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.2.4](https://github.com/roquerodrigo/ha-homekit-secure-video/compare/v0.2.3...v0.2.4) (2026-12-05)
+
+### Bug fixes
+
+- Live streams no longer freeze, with the Home app stuck on the last frame, when HomeKit negotiates longer or higher-bitrate Opus audio, as is typical away from the local network. ([#68](https://github.com/roquerodrigo/ha-homekit-secure-video/pull/68))
+
 ## [0.2.3](https://github.com/roquerodrigo/ha-homekit-secure-video/compare/v0.2.2...v0.2.3) (2026-12-04)
 
 ### New features
