@@ -95,7 +95,7 @@
     },
     "unsupported_codec": {
       "title": "{entry}: a câmera envia um codec de vídeo que o HomeKit não reproduz",
-      "description": "`{camera}` envia {codec}, e o HomeKit só aceita H.264. Vídeo ao vivo e gravações não vão funcionar até a câmera passar a enviar H.264 — a maioria das câmeras oferece isso no fluxo secundário."
+      "description": "`{camera}` envia {codec}, e o HomeKit só reproduz H.264. Com a recodificação desligada, o vídeo ao vivo não aparece até a câmera passar a enviar H.264 — a maioria das câmeras oferece isso no fluxo secundário. Ligar a recodificação converte o vídeo, ao custo de CPU. As gravações são recodificadas de qualquer forma."
     },
     "oversized_source": {
       "title": "{entry}: a câmera envia uma imagem maior do que a negociada com o HomeKit",

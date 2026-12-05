@@ -43,6 +43,7 @@ def async_review_camera_source(
     """
     config = cast("HomeKitSecureVideoConfigData", entry.data)
     options = cast("HomeKitSecureVideoOptionsData", entry.options)
+    copying = not options.get("reencode", DEFAULT_REENCODE)
     camera_entity_id = config["camera_entity_id"]
     codec = source_profile.get("video_codec")
     width = source_profile.get("width")
@@ -66,7 +67,10 @@ def async_review_camera_source(
         hass,
         entry,
         ISSUE_UNSUPPORTED_CODEC,
-        raised=codec is not None and codec != SUPPORTED_VIDEO_CODEC,
+        # Re-encoding turns any codec into the H.264 HomeKit plays, and a
+        # recording is re-encoded whatever the option, so only live video
+        # copied from the camera reaches HomeKit in the wrong codec.
+        raised=copying and codec is not None and codec != SUPPORTED_VIDEO_CODEC,
         placeholders={"camera": camera_entity_id, "codec": str(codec)},
     )
     _async_apply(
@@ -75,7 +79,7 @@ def async_review_camera_source(
         ISSUE_OVERSIZED_SOURCE,
         # Only a problem while copying: re-encoding scales the picture down
         # to what HomeKit negotiated.
-        raised=not options.get("reencode", DEFAULT_REENCODE)
+        raised=copying
         and width is not None
         and height is not None
         and (width > largest_width or height > largest_height),

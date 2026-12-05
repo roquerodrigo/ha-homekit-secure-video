@@ -23,7 +23,7 @@ Put your Home Assistant cameras in the Apple Home app with HomeKit Secure Video:
 ## Requirements
 
 - Home Assistant 2026.8.2 or newer.
-- A camera in Home Assistant that can serve a video stream, sending H.264 video.
+- A camera in Home Assistant that can serve a video stream. Cameras that send another codec, such as H.265, need re-encoding on.
 - To record: an Apple home hub (HomePod or Apple TV) and an iCloud+ plan with a free camera slot. Without them the Home app offers live view only.
 - To record on motion: a motion sensor in Home Assistant (a binary sensor of the motion type). Without one, the camera can only record continuously.
 - Your iPhone and your home hub must reach Home Assistant on the local network, with mDNS (Bonjour) working between them. Each camera uses its own TCP port, starting at 21064.
@@ -127,7 +127,7 @@ The pairing and the recording settings HomeKit chose are kept across restarts, s
 **Settings → Repairs shows a problem with a camera.** Home Assistant checks the camera's stream each time the entry starts, including after **Reconfigure**, and each repair goes away once its cause is fixed.
 
 - The camera does not provide a stream: point the entry at a camera that serves RTSP.
-- The camera sends a video codec HomeKit cannot play: switch the camera to H.264, often available on its secondary stream.
+- The camera sends a video codec HomeKit cannot play, and re-encoding is off: switch the camera to H.264, often available on its secondary stream, or turn on re-encoding.
 - The camera sends a larger picture than HomeKit negotiated: point the entry at a smaller stream, or turn on re-encoding.
 - The camera keeps dropping out of recording: make sure the camera is reachable and serves its stream continuously. The Home Assistant log shows what went wrong each time.
 
@@ -138,7 +138,7 @@ The pairing and the recording settings HomeKit chose are kept across restarts, s
 ## Known limitations
 
 - Each camera is a separate accessory in the Home app, with its own pairing code. HomeKit does not accept cameras behind a bridge.
-- Only H.264 video is supported.
+- HomeKit only plays H.264 video. Cameras that send another codec need re-encoding on.
 - Recordings start on motion only. Doorbell presses do not start a recording.
 - When you lower the maximums, the home hub can keep the recording quality it chose earlier until it negotiates again on its own.
 
