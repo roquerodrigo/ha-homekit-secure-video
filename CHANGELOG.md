@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.2.5](https://github.com/roquerodrigo/ha-homekit-secure-video/compare/v0.2.4...v0.2.5) (2026-12-05)
+
+### Improvements
+
+- The unsupported codec repair and log message now explain both fixes: switch the camera to H.264 or turn re-encoding on. ([#70](https://github.com/roquerodrigo/ha-homekit-secure-video/pull/70))
+
+### Bug fixes
+
+- Cameras that send a codec other than H.264, such as H.265, no longer trigger a misleading repair when re-encoding is on; the repair now appears only while re-encoding is off. ([#70](https://github.com/roquerodrigo/ha-homekit-secure-video/pull/70))
+
 ## [0.2.4](https://github.com/roquerodrigo/ha-homekit-secure-video/compare/v0.2.3...v0.2.4) (2026-12-05)
 
 ### Bug fixes
