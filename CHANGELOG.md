@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.2.7](https://github.com/roquerodrigo/ha-homekit-secure-video/compare/v0.2.6...v0.2.7) (2026-12-06)
+
+### Bug fixes
+
+- Home Assistant startup and tasks that wait for pending work no longer get held up by the one-minute recorder health check after a recorder restart. ([#74](https://github.com/roquerodrigo/ha-homekit-secure-video/pull/74))
+
 ## [0.2.6](https://github.com/roquerodrigo/ha-homekit-secure-video/compare/v0.2.5...v0.2.6) (2026-12-06)
 
 ### Bug fixes
