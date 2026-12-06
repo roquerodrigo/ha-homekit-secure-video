@@ -1294,6 +1294,29 @@ async def test_a_probe_that_answered_is_remembered(hass, accessory):
     assert accessory._source_profile["audio_codec"] == "aac"
 
 
+async def test_waiting_to_confirm_the_recorder_does_not_hold_up_home_assistant(
+    hass, accessory
+):
+    recorder = _mock_recorder(accessory)
+    accessory._source_profile = dict(EMPTY_PROFILE)
+
+    with (
+        patch(
+            f"{MODULE}.camera.async_get_stream_source",
+            AsyncMock(return_value="rtsp://camera"),
+        ),
+        patch(
+            f"{MODULE}.async_probe_source", AsyncMock(return_value=_PROBED_WITH_AUDIO)
+        ),
+    ):
+        _enable_recording(accessory)
+        async with asyncio.timeout(5):
+            await hass.async_block_till_done()
+
+    recorder.async_start.assert_awaited()
+    assert accessory._recorder_tasks
+
+
 async def test_a_recorder_that_keeps_failing_is_reported_once(accessory):
     from custom_components.homekit_secure_video.accessory.camera_accessory import (
         UNHEALTHY_RECORDER_RESTARTS,

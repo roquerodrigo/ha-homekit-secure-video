@@ -28,6 +28,7 @@ from ..const import (
     DEFAULT_MAX_WIDTH,
     DEFAULT_REENCODE,
     DEFAULT_STREAM_AUDIO,
+    DOMAIN,
     LOGGER,
     MANUFACTURER,
     MODEL,
@@ -847,18 +848,28 @@ class HomeKitSecureVideoCameraAccessory(Camera):
         self._recorder_sync_pending = True
         self._track_recorder_task(self._async_sync_recorder())
 
-    def _track_recorder_task(self, coroutine: Coroutine[Any, Any, None]) -> None:
+    def _track_recorder_task(
+        self, coroutine: Coroutine[Any, Any, None], *, background: bool = False
+    ) -> None:
         """
         Run recorder work on a task this accessory can cancel.
 
         Resolving the stream source and probing its audio both take seconds,
         and a task suspended there would otherwise resume after the accessory
-        was stopped and spawn an ffmpeg nothing owns any more.
+        was stopped and spawn an ffmpeg nothing owns any more. A ``background``
+        task is one that only waits, which Home Assistant must not hold up its
+        own startup or ``async_block_till_done`` for.
         """
         if self._stopped:
             coroutine.close()
             return
-        task = self._hass.async_create_task(coroutine)
+        task = (
+            self._hass.async_create_background_task(
+                coroutine, f"{DOMAIN} recorder health {self._camera_entity_id}"
+            )
+            if background
+            else self._hass.async_create_task(coroutine)
+        )
         self._recorder_tasks.add(task)
         task.add_done_callback(self._recorder_tasks.discard)
 
@@ -920,7 +931,9 @@ class HomeKitSecureVideoCameraAccessory(Camera):
         self._recording_settings = wanted
         started_at = asyncio.get_running_loop().time()
         self._recorder_started_at = started_at
-        self._track_recorder_task(self._async_confirm_recorder_health(started_at))
+        self._track_recorder_task(
+            self._async_confirm_recorder_health(started_at), background=True
+        )
         await self._recorder.async_start(
             HomeKitSecureVideoRecordingCommand(
                 input_source=stream_source,
