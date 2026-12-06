@@ -570,13 +570,9 @@ class HomeKitSecureVideoCameraAccessory(Camera):
         """Push the motion state to the HomeKit characteristic."""
         if self._motion_service is None:
             return
+        # The hub ends the clip itself a few seconds after it sees the motion
+        # end; an end of stream sent from here is never acknowledged.
         self._motion_service.get_characteristic("MotionDetected").set_value(detected)
-        if detected:
-            self._recording_management.resume_recording()
-        else:
-            # The hub keeps the recording open until we mark a fragment as the
-            # last one, so the end of the motion is what ends the clip.
-            self._recording_management.stop_recording()
 
     def _add_active_to_stream_managements(self) -> None:
         """Mark every stream management as available, as HomeKit expects."""

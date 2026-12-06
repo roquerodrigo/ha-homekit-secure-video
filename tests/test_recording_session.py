@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import asyncio
 import logging
-import time
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -153,75 +152,19 @@ async def test_one_fragment_is_held_back_to_carry_the_end_of_the_clip(
     assert payloads == [b"init", b"one", b"two"]
 
 
-async def test_the_end_of_the_trigger_ends_the_recording(session, connection, recorder):
+async def test_the_clip_runs_until_the_hub_closes_it(session, connection, recorder):
     session.start()
     await _settle()
-    session.request_stop()
-    await recorder.queue.put(b"last")
+    for fragment in (b"three", b"four", b"five"):
+        await recorder.queue.put(fragment)
     await _settle()
 
-    last = _data_events(connection)[-1]
-    assert last["endOfStream"] is True
-    assert last["packets"][0]["metadata"]["isLastDataChunk"] is True
-
-
-async def test_the_clip_does_not_end_on_a_fragment_that_arrives_too_early(
-    session, connection, recorder
-):
-    session.start()
-    await _settle()
-    session.request_stop(not_before=time.monotonic() + 60)
-    await recorder.queue.put(b"after")
-    await _settle()
-
-    assert session.is_stop_requested
+    assert not session.is_closed
     assert not any(event.get("endOfStream") for event in _data_events(connection))
 
+    session.handle_close(int(HomeKitSecureVideoDataStreamCloseReason.NORMAL))
 
-async def test_the_clip_ends_on_the_first_fragment_that_is_due(
-    session, connection, recorder
-):
-    session.start()
-    await _settle()
-    session.request_stop(not_before=time.monotonic() + 60)
-    await recorder.queue.put(b"early")
-    await _settle()
-    session.withdraw_stop()
-    session.request_stop(not_before=time.monotonic() - 1)
-    await recorder.queue.put(b"last")
-    await _settle()
-
-    last = _data_events(connection)[-1]
-    assert last["endOfStream"] is True
-    assert last["packets"][0]["data"] == b"last"
-
-
-async def test_a_later_end_of_the_trigger_keeps_the_earlier_one(
-    session, connection, recorder
-):
-    session.start()
-    await _settle()
-    session.request_stop(not_before=time.monotonic() - 1)
-    session.request_stop(not_before=time.monotonic() + 60)
-    await recorder.queue.put(b"last")
-    await _settle()
-
-    assert _data_events(connection)[-1]["endOfStream"] is True
-
-
-async def test_the_trigger_coming_back_keeps_the_clip_going(
-    session, connection, recorder
-):
-    session.start()
-    await _settle()
-    session.request_stop()
-    session.withdraw_stop()
-    await recorder.queue.put(b"live")
-    await recorder.queue.put(b"later")
-    await _settle()
-
-    assert not session.is_stop_requested
-    assert not any(event.get("endOfStream") for event in _data_events(connection))
+    assert session.is_closed
 
 
 async def test_a_large_fragment_is_split_into_chunks(
@@ -359,11 +302,11 @@ async def test_an_unacknowledged_recording_closes_itself(
     from custom_components.homekit_secure_video.recording import recording_session
 
     session = make_session(recorder)
-    with patch.object(recording_session, "CLOSE_TIMEOUT_SECONDS", 0):
+    with (
+        patch.object(recording_session, "FRAGMENT_WAIT_SECONDS", 0),
+        patch.object(recording_session, "CLOSE_TIMEOUT_SECONDS", 0),
+    ):
         session.start()
-        await _settle()
-        session.request_stop()
-        await recorder.queue.put(b"last")
         await _settle()
 
     assert session.is_closed
@@ -378,11 +321,11 @@ async def test_an_unacknowledged_recording_closes_itself(
 async def test_the_session_waits_for_the_acknowledgement_before_closing(
     session, recorder
 ):
-    session.start()
-    await _settle()
-    session.request_stop()
-    await recorder.queue.put(b"last")
-    await _settle()
+    from custom_components.homekit_secure_video.recording import recording_session
+
+    with patch.object(recording_session, "FRAGMENT_WAIT_SECONDS", 0):
+        session.start()
+        await _settle()
 
     assert not session.is_closed
 

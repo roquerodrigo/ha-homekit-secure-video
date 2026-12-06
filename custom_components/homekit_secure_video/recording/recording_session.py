@@ -5,7 +5,6 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import logging
-import time
 from typing import TYPE_CHECKING
 
 from ..const import LOGGER
@@ -57,8 +56,9 @@ class HomeKitSecureVideoRecordingSession:
 
     The hub opens a dataSend stream and this session answers it with the
     initialization segment, everything the prebuffer held at the moment of the
-    trigger, and then fragments as they are produced — until the trigger ends,
-    the hub closes the stream, or the recording hits its ceiling.
+    trigger, and then fragments as they are produced — until the hub closes the
+    stream, which it does once it has seen the motion end, or the recording
+    hits its ceiling.
     """
 
     def __init__(
@@ -75,7 +75,6 @@ class HomeKitSecureVideoRecordingSession:
         self._stream_id = stream_id
         self._request_id = request_id
         self._on_closed = on_closed
-        self._ends_not_before: float | None = None
         self._closed_event = asyncio.Event()
         self._closed = False
         self._data_sequence_number = 1
@@ -117,27 +116,6 @@ class HomeKitSecureVideoRecordingSession:
         """Accept the stream and start delivering fragments."""
         self._task = asyncio.create_task(self._async_deliver())
         self._task.add_done_callback(self._handle_delivery_done)
-
-    @property
-    def is_stop_requested(self) -> bool:
-        """Return whether the trigger has cleared and the clip is winding down."""
-        return self._ends_not_before is not None
-
-    def request_stop(self, not_before: float | None = None) -> None:
-        """
-        End the clip on the first fragment that arrives from ``not_before`` on.
-
-        ``not_before`` is a ``time.monotonic()`` reading and defaults to now; a
-        later request keeps the earlier one.
-        """
-        if self._ends_not_before is None:
-            self._ends_not_before = (
-                time.monotonic() if not_before is None else not_before
-            )
-
-    def withdraw_stop(self) -> None:
-        """Keep the clip going: the trigger is on again before it ended."""
-        self._ends_not_before = None
 
     def handle_acknowledgement(self) -> None:
         """Close the session after the hub acknowledged the last fragment."""
@@ -285,11 +263,11 @@ class HomeKitSecureVideoRecordingSession:
         """
         Send the prebuffer and then live fragments, and report whether any went.
 
-        One fragment is always held back. The hub keeps the recording open
-        until a fragment says it is the last one, and it rejects the whole clip
-        when that marker arrives on a fragment carrying no footage — so the
-        recording can only be ended on a fragment that is already in hand, not
-        at the moment the next one fails to arrive.
+        One fragment is always held back. The ceiling and a camera that stops
+        sending are the two endings that are ours to mark, and the hub rejects
+        the whole clip when that marker arrives on a fragment carrying no
+        footage — so the recording can only be ended on a fragment that is
+        already in hand, not at the moment the next one fails to arrive.
         """
         deadline = asyncio.get_running_loop().time() + MAX_RECORDING_SECONDS
         held: bytes | None = None
@@ -317,9 +295,6 @@ class HomeKitSecureVideoRecordingSession:
 
             if held is not None:
                 self._send_segment(held, is_initialization=False, is_last=False)
-            if self._is_due_to_end():
-                self._send_segment(fragment, is_initialization=False, is_last=True)
-                return True
             held = fragment
 
         if held is None or self.is_closed:
@@ -327,13 +302,6 @@ class HomeKitSecureVideoRecordingSession:
 
         self._send_segment(held, is_initialization=False, is_last=True)
         return True
-
-    def _is_due_to_end(self) -> bool:
-        """Return whether the fragment arriving now may end the clip."""
-        return (
-            self._ends_not_before is not None
-            and time.monotonic() >= self._ends_not_before
-        )
 
     def _end_on_ceiling(self) -> None:
         """Note that the clip is being ended by the recording ceiling."""
