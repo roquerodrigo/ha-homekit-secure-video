@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.2.6](https://github.com/roquerodrigo/ha-homekit-secure-video/compare/v0.2.5...v0.2.6) (2026-12-06)
+
+### Bug fixes
+
+- HomeKit Secure Video clips are no longer left incomplete when motion ends; clips now run until the home hub closes them, instead of timing out about 16 seconds later. ([#72](https://github.com/roquerodrigo/ha-homekit-secure-video/pull/72))
+
 ## [0.2.5](https://github.com/roquerodrigo/ha-homekit-secure-video/compare/v0.2.4...v0.2.5) (2026-12-05)
 
 ### Improvements
