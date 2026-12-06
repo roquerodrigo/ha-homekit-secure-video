@@ -300,22 +300,41 @@ async def test_motion_is_mirrored_onto_the_accessory(hass, accessory):
     assert detected.value is True
 
 
-async def test_the_end_of_the_motion_reaches_the_recording_on_the_event_loop(
-    hass, accessory
-):
+async def test_the_end_of_the_motion_reaches_homekit_on_the_event_loop(hass, accessory):
     hass.states.async_set(MOTION_ENTITY_ID, STATE_ON, {"device_class": "motion"})
     await accessory.run()
+    detected = accessory.get_service("MotionSensor").get_characteristic(
+        "MotionDetected"
+    )
     threads: list[threading.Thread] = []
 
     with patch.object(
-        accessory._recording_management,
-        "stop_recording",
-        side_effect=lambda: threads.append(threading.current_thread()),
+        type(detected),
+        "set_value",
+        autospec=True,
+        side_effect=lambda characteristic, _value: (
+            threads.append(threading.current_thread())
+            if characteristic is detected
+            else None
+        ),
     ):
         hass.states.async_set(MOTION_ENTITY_ID, STATE_OFF, {"device_class": "motion"})
         await hass.async_block_till_done()
 
     assert threads == [threading.current_thread()]
+
+
+async def test_the_end_of_the_motion_leaves_the_recording_to_the_hub(hass, accessory):
+    hass.states.async_set(MOTION_ENTITY_ID, STATE_ON, {"device_class": "motion"})
+    await accessory.run()
+    abort_recording = MagicMock()
+    accessory._recording_management.abort_recording = abort_recording
+
+    hass.states.async_set(MOTION_ENTITY_ID, STATE_OFF, {"device_class": "motion"})
+    await hass.async_block_till_done()
+
+    abort_recording.assert_not_called()
+    await accessory.stop()
 
 
 async def test_stop_releases_the_motion_subscription(hass, accessory):
@@ -374,22 +393,14 @@ async def test_doorbell_returning_from_unavailable_is_not_a_press(hass, accessor
     await accessory.stop()
 
 
-async def test_doorbell_press_does_not_change_motion_or_recording(hass, accessory):
+async def test_doorbell_press_does_not_change_motion(hass, accessory):
     motion = accessory.get_service("MotionSensor").get_characteristic("MotionDetected")
-    resume_recording = MagicMock()
-    stop_recording = MagicMock()
-    accessory._recording_management.resume_recording = resume_recording
-    accessory._recording_management.stop_recording = stop_recording
 
     await accessory.run()
-    resume_recording.reset_mock()
-    stop_recording.reset_mock()
     hass.states.async_set(DOORBELL_ENTITY_ID, STATE_ON)
     await hass.async_block_till_done()
 
     assert motion.value is False
-    resume_recording.assert_not_called()
-    stop_recording.assert_not_called()
     await accessory.stop()
 
 
