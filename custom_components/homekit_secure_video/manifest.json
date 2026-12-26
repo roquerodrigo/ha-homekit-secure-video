@@ -1,10 +1,17 @@
 {
   "domain": "homekit_secure_video",
   "name": "HomeKit Secure Video",
+  "categories": [
+    "other_ecosystems",
+    "security_safety.cameras"
+  ],
   "codeowners": [
     "@roquerodrigo"
   ],
   "config_flow": true,
+  "connectivity": [
+    "network"
+  ],
   "dependencies": [
     "camera",
     "ffmpeg",
