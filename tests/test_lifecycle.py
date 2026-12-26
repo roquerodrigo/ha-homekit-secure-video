@@ -6,6 +6,7 @@ from unittest.mock import patch
 
 import pytest
 from homeassistant.config_entries import ConfigEntryState
+from homeassistant.const import EVENT_HOMEASSISTANT_STOP
 from homeassistant.exceptions import HomeAssistantError
 
 from .controller import SRTP_KEY, SRTP_SALT, Controller
@@ -202,6 +203,60 @@ async def test_the_log_never_holds_a_password_or_a_key(installation, caplog):
     assert b64encode(SRTP_KEY + SRTP_SALT).decode() not in log
 
 
+async def test_nothing_outlives_home_assistant(hass, installation):
+    await installation.publish()
+    _start_recording(installation)
+    await _watch(installation)
+    await eventually(lambda: len(installation.ffmpeg.running) == 2)
+
+    hass.bus.async_fire(EVENT_HOMEASSISTANT_STOP)
+    await hass.async_block_till_done()
+
+    assert installation.ffmpeg.running == []
+    assert installation.listening == []
+    assert installation.announced == 0
+    # The camera is as it was: it comes back with the next start.
+    mode = hass.states.get("sensor.porch_homekit_camera_mode")
+    assert mode.state == "stream_and_record"
+
+
+async def _stop_home_assistant(hass):
+    """Stop it the way it stops, and return how long the integrations took."""
+    started = asyncio.get_running_loop().time()
+    hass.bus.async_fire(EVENT_HOMEASSISTANT_STOP)
+    await hass.async_block_till_done()
+    return asyncio.get_running_loop().time() - started
+
+
+async def test_home_assistant_does_not_wait_for_a_setup(hass, installation):
+    installation.ffmpeg.sends([], hangs=True)
+    setup = asyncio.create_task(installation.publish("camera_that_does_not_answer"))
+    await eventually(lambda: installation.ffmpeg.probes_running)
+
+    assert await _stop_home_assistant(hass) < 5
+
+    assert installation.ffmpeg.probes_running == []
+    await asyncio.gather(setup, return_exceptions=True)
+    assert installation.listening == []
+    assert installation.announced == 0
+
+
+async def test_home_assistant_does_not_wait_for_a_reset(hass, installation):
+    entry = await installation.publish()
+    installation.ffmpeg.sends([], hangs=True)
+    reset = asyncio.create_task(
+        entry.runtime_data.accessory_manager.async_reset_pairing()
+    )
+    await eventually(lambda: installation.ffmpeg.probes_running)
+
+    assert await _stop_home_assistant(hass) < 5
+
+    assert installation.ffmpeg.probes_running == []
+    await asyncio.gather(reset, return_exceptions=True)
+    assert installation.listening == []
+    assert installation.announced == 0
+
+
 async def test_a_failure_after_publishing_withdraws_the_accessory(hass, installation):
     with (
         patch(
@@ -217,3 +272,14 @@ async def test_a_failure_after_publishing_withdraws_the_accessory(hass, installa
     assert len(installation.drivers) == 1
     assert installation.listening == []
     assert installation.announced == 0
+
+
+async def test_an_unloaded_entry_does_not_listen_to_the_stop(hass, installation):
+    listening = hass.bus.async_listeners().get(EVENT_HOMEASSISTANT_STOP, 0)
+    await installation.publish()
+    published = hass.bus.async_listeners()[EVENT_HOMEASSISTANT_STOP]
+
+    await installation.unload()
+
+    left = hass.bus.async_listeners().get(EVENT_HOMEASSISTANT_STOP, 0)
+    assert left == published - 1 >= listening
