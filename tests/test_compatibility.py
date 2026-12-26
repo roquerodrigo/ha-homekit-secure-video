@@ -7,77 +7,24 @@ here can change without breaking the automations and the recordings of a paired
 camera. ``fixtures/published_accessories.json`` holds what a controller reads.
 """
 
-import asyncio
 import json
 from pathlib import Path
-from unittest.mock import AsyncMock, patch
+from unittest.mock import patch
 
 import pytest
-from homeassistant.config_entries import ConfigEntryState
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
-from homeassistant.setup import async_setup_component
-from pyhap.accessory_driver import AccessoryDriver
-from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.homekit_secure_video.const import DOMAIN
 
-from .fake_ffmpeg import FakeFfmpeg
+from .controller import Controller
+from .installation import ENTRY_ID, SCENARIOS
 
 PUBLISHED = json.loads(
     (Path(__file__).parent / "fixtures" / "published_accessories.json").read_text(
         encoding="utf-8"
     )
 )
-ENTRY_ID = "01JD0000000000000000000000"
-CAMERA = "camera.porch"
-MOTION = "binary_sensor.porch_motion"
-DOORBELL = "binary_sensor.porch_doorbell"
-SOURCE = "rtsp://viewer:example@192.0.2.10:554/live"
-FULL_HD = {
-    "codec_type": "video",
-    "codec_name": "h264",
-    "profile": "High",
-    "level": 41,
-    "width": 1920,
-    "height": 1080,
-    "avg_frame_rate": "20/1",
-}
-SQUARE = FULL_HD | {"width": 1536, "height": 1536, "avg_frame_rate": "30/1"}
-SOUND = {"codec_type": "audio", "codec_name": "aac", "sample_rate": "16000"}
-
-SCENARIOS = {
-    "motion_and_doorbell": (
-        {"motion_entity_id": MOTION, "doorbell_entity_id": DOORBELL},
-        {},
-        [FULL_HD, SOUND],
-    ),
-    "motion_only": ({"motion_entity_id": MOTION}, {}, [FULL_HD]),
-    "no_trigger": ({}, {}, [FULL_HD]),
-    "always_on_square_capped": (
-        {"always_on_motion": True},
-        {
-            "max_width": 1080,
-            "max_height": 1080,
-            "max_fps": 15,
-            "reencode": False,
-            "stream_audio": False,
-        },
-        [SQUARE, SOUND],
-    ),
-    "camera_that_does_not_answer": ({"motion_entity_id": MOTION}, {}, []),
-}
-
-LOOPBACK = {
-    "name": "lo",
-    "index": 1,
-    "auto": True,
-    "default": True,
-    "enabled": True,
-    "ipv4": [{"address": "127.0.0.1", "network_prefix": 8}],
-    "ipv6": [],
-}
-
 # What HomeKit wrote when it chose 1920x1080 at 15 fps out of the offer.
 SELECTED_CONFIGURATION = PUBLISHED["recording_state"]["selected_configuration"]
 STATE_KEYS = {
@@ -105,104 +52,13 @@ PAIRED_STATE = {
 
 
 @pytest.fixture
-def mock_source_probe():
-    """Let the real probe run, unlike in the other modules."""
-
-
-@pytest.fixture
-def hass_config_dir(hass_tmp_config_dir):
-    return hass_tmp_config_dir
-
-
-@pytest.fixture
 def state_file(hass_config_dir):
-    folder = Path(hass_config_dir) / ".storage"
-    folder.mkdir(exist_ok=True)
-    return folder / f"homekit_secure_video.{ENTRY_ID}.state"
-
-
-@pytest.fixture
-def drivers():
-    """Collect the drivers of HAP-python that were given an accessory."""
-    collected = []
-    add_accessory = AccessoryDriver.add_accessory
-
-    def collect(driver, accessory):
-        collected.append(driver)
-        add_accessory(driver, accessory)
-
-    with patch.object(AccessoryDriver, "add_accessory", collect):
-        yield collected
-
-
-@pytest.fixture
-async def publish(
-    hass,
-    hass_storage,
-    state_file,
-    tmp_path,
-    drivers,
-    socket_enabled,
-    mock_async_zeroconf,
-    unused_tcp_port_factory,
-):
-    """Set an entry up with only the network and the programs replaced."""
-    ffmpeg = FakeFfmpeg(tmp_path)
-    await async_setup_component(
-        hass, "ffmpeg", {"ffmpeg": {"ffmpeg_bin": str(ffmpeg.path)}}
-    )
-    hass.states.async_set(MOTION, "off")
-    hass.states.async_set(DOORBELL, "off")
-    entries = []
-
-    async def publish(scenario, *, version=3, **data):
-        linked, options, streams = SCENARIOS[scenario]
-        ffmpeg.sends(streams)
-        entry = MockConfigEntry(
-            domain=DOMAIN,
-            entry_id=ENTRY_ID,
-            title="Porch",
-            unique_id=CAMERA,
-            version=version,
-            data={
-                "camera_entity_id": CAMERA,
-                "port": unused_tcp_port_factory(),
-                "pairing_code": "123-45-678",
-                "setup_id": "1AB2",
-                **linked,
-                **data,
-            },
-            options=options,
-        )
-        entry.add_to_hass(hass)
-        assert await hass.config_entries.async_setup(ENTRY_ID)
-        assert entry.state is ConfigEntryState.LOADED
-        entries.append(entry)
-        return entry
-
-    with (
-        patch(
-            "homeassistant.components.network.util.async_get_source_ip",
-            return_value="127.0.0.1",
-        ),
-        patch(
-            "homeassistant.components.network.async_get_adapters",
-            AsyncMock(return_value=[LOOPBACK]),
-        ),
-        patch(
-            "homeassistant.components.camera.async_get_stream_source",
-            AsyncMock(return_value=SOURCE),
-        ),
-    ):
-        yield publish
-        for entry in entries:
-            if entry.state is ConfigEntryState.LOADED:
-                await hass.config_entries.async_unload(entry.entry_id)
+    return Path(hass_config_dir, ".storage", f"homekit_secure_video.{ENTRY_ID}.state")
 
 
 def _description(driver):
     """Return what a controller reads, without the version of the integration."""
-    [accessory] = json.loads(json.dumps(driver.get_accessories()))["accessories"]
+    accessory = Controller(driver).accessory
     [firmware] = [
         characteristic
         for service in accessory["services"]
@@ -213,32 +69,21 @@ def _description(driver):
     return accessory
 
 
-def _iid(driver, service_type, characteristic_type):
-    [iid] = [
-        characteristic["iid"]
-        for service in driver.get_accessories()["accessories"][0]["services"]
-        for characteristic in service["characteristics"]
-        if service["type"] == service_type
-        and characteristic["type"] == characteristic_type
-    ]
-    return iid
-
-
 @pytest.mark.parametrize("scenario", SCENARIOS)
-async def test_the_published_accessory(publish, drivers, scenario):
-    await publish(scenario)
+async def test_the_published_accessory(installation, scenario):
+    await installation.publish(scenario)
 
-    [driver] = drivers
+    [driver] = installation.drivers
     assert _description(driver) == PUBLISHED[scenario]["accessory"]
     assert driver.state.accessories_hash == PUBLISHED[scenario]["hash"]
 
 
-async def test_the_advertisement(publish, drivers, state_file, mock_async_zeroconf):
+async def test_the_advertisement(installation, state_file):
     state_file.write_text(json.dumps(PAIRED_STATE), encoding="utf-8")
 
-    entry = await publish("motion_and_doorbell")
+    entry = await installation.publish()
 
-    advertised = mock_async_zeroconf.async_register_service.call_args.args[0]
+    advertised = installation.zeroconf.async_register_service.call_args.args[0]
     assert advertised.name == "Porch 000001._hap._tcp.local."
     assert advertised.port == entry.data["port"]
     assert advertised.parsed_addresses() == ["127.0.0.1"]
@@ -253,37 +98,28 @@ async def test_the_advertisement(publish, drivers, state_file, mock_async_zeroco
         "sf": "0",
         "sh": PUBLISHED["setup_hash"],
     }
-    [driver] = drivers
+    [driver] = installation.drivers
     assert driver.state.pincode == b"123-45-678"
     assert [str(client) for client in driver.state.paired_clients] == [CONTROLLER]
     assert json.loads(state_file.read_text(encoding="utf-8")) == PAIRED_STATE
 
 
-async def test_the_pairing_is_stored_next_to_the_entry(publish, state_file):
+async def test_the_pairing_is_stored_next_to_the_entry(installation, state_file):
     assert not state_file.exists()
 
-    await publish("motion_and_doorbell")
+    await installation.publish()
 
     stored = json.loads(state_file.read_text(encoding="utf-8"))
     assert stored.keys() >= STATE_KEYS
 
 
-async def test_what_homekit_negotiated_is_stored(hass, hass_storage, publish, drivers):
-    await publish("motion_and_doorbell")
-    [driver] = drivers
-    controller = ("192.0.2.20", 50000)
-
-    driver.set_characteristics(
-        {
-            "characteristics": [
-                {"aid": 1, "iid": _iid(driver, "204", "209")}
-                | {"value": SELECTED_CONFIGURATION},
-                {"aid": 1, "iid": _iid(driver, "204", "B0"), "value": 1},
-                {"aid": 1, "iid": _iid(driver, "204", "226"), "value": 0},
-                {"aid": 1, "iid": _iid(driver, "21A", "225"), "value": 0},
-            ]
-        },
-        controller,
+async def test_what_homekit_negotiated_is_stored(hass, hass_storage, installation):
+    await installation.publish()
+    Controller(installation.driver).write(
+        ("204", "209", SELECTED_CONFIGURATION),
+        ("204", "B0", 1),
+        ("204", "226", 0),
+        ("21A", "225", 0),
     )
     await hass.config_entries.async_unload(ENTRY_ID)
 
@@ -292,7 +128,7 @@ async def test_what_homekit_negotiated_is_stored(hass, hass_storage, publish, dr
     assert stored["data"] == PUBLISHED["recording_state"]
 
 
-async def test_what_homekit_negotiated_is_restored(hass_storage, publish, drivers):
+async def test_what_homekit_negotiated_is_restored(hass_storage, installation):
     key = f"homekit_secure_video.{ENTRY_ID}.recording"
     hass_storage[key] = {
         "version": 1,
@@ -301,31 +137,28 @@ async def test_what_homekit_negotiated_is_restored(hass_storage, publish, driver
         "data": PUBLISHED["recording_state"],
     }
 
-    await publish("motion_and_doorbell")
+    await installation.publish()
 
-    [driver] = drivers
-    paths = [
-        f"1.{_iid(driver, *types)}"
-        for types in (("204", "209"), ("204", "B0"), ("204", "226"), ("21A", "225"))
-    ]
-    read = driver.get_characteristics(paths)["characteristics"]
-    assert [item["value"] for item in read] == [SELECTED_CONFIGURATION, 1, 0, 0]
+    read = Controller(installation.driver).read(
+        ("204", "209"), ("204", "B0"), ("204", "226"), ("21A", "225")
+    )
+    assert read == [SELECTED_CONFIGURATION, 1, 0, 0]
 
 
 @pytest.mark.parametrize("version", [1, 2])
-async def test_entries_of_earlier_versions_migrate(hass, publish, drivers, version):
-    entry = await publish("motion_and_doorbell", version=version)
+async def test_entries_of_earlier_versions_migrate(installation, version):
+    entry = await installation.publish(version=version)
 
     assert entry.version == 3
     assert entry.data["setup_id"] == "1AB2"
     assert entry.data["pairing_code"] != "123-45-678"
-    [driver] = drivers
+    [driver] = installation.drivers
     assert driver.state.pincode.decode() == entry.data["pairing_code"]
     assert _description(driver) == PUBLISHED["motion_and_doorbell"]["accessory"]
 
 
-async def test_the_entities_and_the_device(hass, publish):
-    entry = await publish("motion_and_doorbell")
+async def test_the_entities_and_the_device(hass, installation):
+    entry = await installation.publish()
 
     entities = {
         item.entity_id: (item.unique_id, item.translation_key)
@@ -363,12 +196,11 @@ async def test_the_entities_and_the_device(hass, publish):
     assert entry.title == "Porch"
 
 
-async def test_the_pairing_code_is_offered_until_it_is_used(hass, publish):
+async def test_the_pairing_code_is_offered_until_it_is_used(hass, installation):
     with patch(
         "homeassistant.components.persistent_notification.async_create"
     ) as create:
-        await publish("motion_and_doorbell")
-        await asyncio.sleep(0)
+        await installation.publish()
 
     assert "123-45-678" in create.call_args.args[1]
     assert create.call_args.kwargs["notification_id"] == f"{DOMAIN}_{ENTRY_ID}_pairing"

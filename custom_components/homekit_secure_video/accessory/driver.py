@@ -1,7 +1,5 @@
 """AccessoryDriver that reports pairing changes back to the integration."""
 
-from __future__ import annotations
-
 from typing import TYPE_CHECKING
 
 from pyhap.accessory_driver import AccessoryDriver
@@ -29,7 +27,7 @@ class HomeKitSecureVideoAccessoryDriver(AccessoryDriver):
         super().__init__(address=address, port=port, **kwargs)
         self._pairing_changed = pairing_changed
         # Replaces the server HAP-python built in its own constructor: ours
-        # keeps each session's shared key, which HomeKit Data Stream needs.
+        # answers the pairing requests HAP-python fails on.
         self.http_server = HomeKitSecureVideoHapServer((address, self.state.port), self)
 
     def pair(
@@ -63,8 +61,3 @@ class HomeKitSecureVideoAccessoryDriver(AccessoryDriver):
             self._pairing_changed()
         except Exception:  # noqa: BLE001 -- a broken listener must not fail pairing
             LOGGER.exception("Failed to report a pairing change")
-
-    def shared_key_for(self, client_address: str) -> bytes | None:
-        """Return the HAP session secret of the given controller connection."""
-        server: HomeKitSecureVideoHapServer = self.http_server
-        return server.shared_keys.get(client_address)

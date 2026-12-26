@@ -1,5 +1,3 @@
-from __future__ import annotations
-
 from homeassistant import config_entries, data_entry_flow
 from homeassistant.components.camera import CameraEntityFeature
 from homeassistant.const import ATTR_SUPPORTED_FEATURES
@@ -42,6 +40,7 @@ async def test_user_step_creates_the_entry(
     mock_accessory_driver,
     mock_camera_accessory,
     mock_data_stream_server,
+    mock_source_probe,
 ):
     result = await _start_user_flow(hass)
     result = await hass.config_entries.flow.async_configure(
@@ -68,6 +67,7 @@ async def test_user_step_stores_an_optional_doorbell_entity(
     mock_accessory_driver,
     mock_camera_accessory,
     mock_data_stream_server,
+    mock_source_probe,
 ):
     result = await _start_user_flow(hass)
     result = await hass.config_entries.flow.async_configure(
@@ -121,9 +121,9 @@ async def test_user_step_aborts_when_the_camera_is_already_published(
 
 
 async def test_user_step_reports_when_no_port_is_free(hass, camera_state, monkeypatch):
-    from custom_components.homekit_secure_video import config_flow
+    from custom_components.homekit_secure_video.flows import port_reservation
 
-    monkeypatch.setattr(config_flow, "_is_port_free", lambda _port: False)
+    monkeypatch.setattr(port_reservation, "_is_port_free", lambda _port: False)
 
     result = await _start_user_flow(hass)
     result = await hass.config_entries.flow.async_configure(
@@ -142,6 +142,7 @@ async def test_reserved_ports_are_not_handed_out_twice(
     mock_accessory_driver,
     mock_camera_accessory,
     mock_data_stream_server,
+    mock_source_probe,
 ):
     hass.states.async_set(
         "camera.back_door",
@@ -297,28 +298,6 @@ async def test_always_on_motion_is_stored(hass, camera_state, setup_integration)
     assert setup_integration.data["always_on_motion"] is True
 
 
-def test_is_port_free_reports_a_bindable_port():
-    from unittest.mock import MagicMock, patch
-
-    from custom_components.homekit_secure_video.config_flow import _is_port_free
-
-    with patch("socket.socket") as socket_class:
-        socket_class.return_value.__enter__.return_value = MagicMock()
-        assert _is_port_free(21064)
-
-
-def test_is_port_free_reports_a_taken_port():
-    from unittest.mock import MagicMock, patch
-
-    from custom_components.homekit_secure_video.config_flow import _is_port_free
-
-    test_socket = MagicMock()
-    test_socket.bind.side_effect = OSError
-    with patch("socket.socket") as socket_class:
-        socket_class.return_value.__enter__.return_value = test_socket
-        assert not _is_port_free(21064)
-
-
 async def test_the_form_offers_re_encoding(hass, camera_state):
     result = await _start_user_flow(hass)
 
@@ -334,6 +313,7 @@ async def test_re_encoding_is_stored_as_an_option(
     mock_accessory_driver,
     mock_camera_accessory,
     mock_data_stream_server,
+    mock_source_probe,
 ):
     result = await _start_user_flow(hass)
     result = await hass.config_entries.flow.async_configure(
@@ -354,6 +334,7 @@ async def test_re_encoding_defaults_to_on_when_left_alone(
     mock_accessory_driver,
     mock_camera_accessory,
     mock_data_stream_server,
+    mock_source_probe,
 ):
     result = await _start_user_flow(hass)
     result = await hass.config_entries.flow.async_configure(

@@ -1,36 +1,38 @@
-from __future__ import annotations
+from dataclasses import asdict, replace
+from datetime import UTC, datetime
+from unittest.mock import AsyncMock, MagicMock, patch
 
-from unittest.mock import MagicMock
-
+from homeassistant.exceptions import HomeAssistantError
 from pytest_homeassistant.components.diagnostics import (
     get_diagnostics_for_config_entry,
 )
 
-from .conftest import CAMERA_ENTITY_ID
+from custom_components.homekit_secure_video.diagnostics import (
+    async_get_config_entry_diagnostics,
+)
+from custom_components.homekit_secure_video.models import (
+    HomeKitSecureVideoAccessoryStatus,
+)
+
+from .conftest import (
+    CAMERA_ENTITY_ID,
+    CAMERA_MODE,
+    DATA_STREAM_PORT,
+    DOORBELL_ENTITY_ID,
+    HAP_PORT,
+    MOTION_ENTITY_ID,
+    PAIRING_CODE,
+    RECORDING_DIAGNOSTICS,
+    SETUP_ID,
+    SETUP_URI,
+    SOURCE_PROFILE,
+)
+
+STREAM_SOURCE = "homeassistant.components.camera.async_get_stream_source"
+REDACTED = "**REDACTED**"
 
 
-async def test_diagnostics_describe_the_entry(hass, hass_client, setup_integration):
-    diagnostics = await get_diagnostics_for_config_entry(
-        hass, hass_client, setup_integration
-    )
-
-    assert diagnostics["entry"]["domain"] == "homekit_secure_video"
-    assert diagnostics["entry"]["data"]["camera_entity_id"] == CAMERA_ENTITY_ID
-
-
-async def test_diagnostics_redact_the_pairing_secrets(
-    hass, hass_client, setup_integration
-):
-    diagnostics = await get_diagnostics_for_config_entry(
-        hass, hass_client, setup_integration
-    )
-
-    assert diagnostics["accessory"]["pairing_code"] == "**REDACTED**"
-    assert diagnostics["accessory"]["setup_uri"] == "**REDACTED**"
-    assert diagnostics["accessory"]["paired"] is False
-
-
-async def test_diagnostics_list_the_published_services(
+async def test_the_dump_describes_the_accessory(
     hass, hass_client, setup_integration, mock_camera_accessory
 ):
     service = MagicMock()
@@ -41,40 +43,63 @@ async def test_diagnostics_list_the_published_services(
         hass, hass_client, setup_integration
     )
 
-    assert diagnostics["services"] == ["DataStreamTransportManagement"]
+    assert diagnostics == {
+        "entry": {
+            "title": "Front Door",
+            "version": 3,
+            "domain": "homekit_secure_video",
+            "state": "loaded",
+            "data": {
+                "camera_entity_id": CAMERA_ENTITY_ID,
+                "motion_entity_id": MOTION_ENTITY_ID,
+                "doorbell_entity_id": DOORBELL_ENTITY_ID,
+                "port": HAP_PORT,
+                "pairing_code": REDACTED,
+                "setup_id": SETUP_ID,
+            },
+            "options": {},
+        },
+        "accessory": {
+            "paired": False,
+            "streaming": False,
+            "recording": False,
+            "camera_mode": CAMERA_MODE,
+            "last_recording": None,
+        },
+        "services": ["DataStreamTransportManagement"],
+        "data_stream_port": DATA_STREAM_PORT,
+        "camera_source": asdict(SOURCE_PROFILE),
+        "recording": RECORDING_DIAGNOSTICS,
+    }
 
 
-async def test_diagnostics_report_the_data_stream_port(
-    hass, hass_client, setup_integration
+async def test_the_last_recording_is_dated(
+    hass, setup_integration, mock_camera_accessory
 ):
-    from .conftest import DATA_STREAM_PORT
+    ended = datetime(2026, 8, 21, 15, 30, tzinfo=UTC)
+    mock_camera_accessory.recording.last_recording = ended
 
-    diagnostics = await get_diagnostics_for_config_entry(
-        hass, hass_client, setup_integration
+    dump = await async_get_config_entry_diagnostics(hass, setup_integration)
+
+    assert dump["accessory"]["last_recording"] == ended.isoformat()
+
+
+async def test_a_camera_that_is_not_available_does_not_fail_the_dump(
+    hass, setup_integration
+):
+    with patch(STREAM_SOURCE, AsyncMock(side_effect=HomeAssistantError)):
+        dump = await async_get_config_entry_diagnostics(hass, setup_integration)
+
+    assert dump["camera_source"] is None
+    assert dump["recording"] == RECORDING_DIAGNOSTICS
+
+
+def test_the_status_never_shows_the_code_in_a_log():
+    status = replace(
+        HomeKitSecureVideoAccessoryStatus(),
+        pairing_code=PAIRING_CODE,
+        setup_uri=SETUP_URI,
     )
 
-    assert diagnostics["data_stream_port"] == DATA_STREAM_PORT
-
-
-async def test_diagnostics_report_what_the_camera_sends(
-    hass, hass_client, setup_integration
-):
-    from .conftest import SOURCE_PROFILE
-
-    diagnostics = await get_diagnostics_for_config_entry(
-        hass, hass_client, setup_integration
-    )
-
-    assert diagnostics["camera_source"] == SOURCE_PROFILE
-
-
-async def test_diagnostics_report_the_recording_state(
-    hass, hass_client, setup_integration
-):
-    from .conftest import RECORDING_DIAGNOSTICS
-
-    diagnostics = await get_diagnostics_for_config_entry(
-        hass, hass_client, setup_integration
-    )
-
-    assert diagnostics["recording"] == RECORDING_DIAGNOSTICS
+    assert PAIRING_CODE not in repr(status)
+    assert SETUP_URI not in repr(status)

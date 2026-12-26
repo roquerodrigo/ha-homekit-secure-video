@@ -1,26 +1,25 @@
 """HomeKit Secure Video integration for Home Assistant."""
 
-from __future__ import annotations
-
 from typing import TYPE_CHECKING
 
 from homeassistant.const import Platform
 from homeassistant.exceptions import ConfigEntryNotReady
-from homeassistant.helpers import entity_registry as er
 from homeassistant.loader import async_get_loaded_integration
-from pyhap.util import generate_pincode, generate_setup_id
 
 from .accessory import HomeKitSecureVideoAccessoryManager
-from .const import CONF_PAIRING_CODE, CONF_SETUP_ID, DOMAIN
-from .coordinator import HomeKitSecureVideoDataUpdateCoordinator
-from .data import HomeKitSecureVideoData
-from .pairing_notification import HomeKitSecureVideoPairingNotification
+from .const import DOMAIN
+from .coordinators import HomeKitSecureVideoDataUpdateCoordinator
+from .ffmpeg import describe_error
+from .migrations import async_pin_pairing_identity
+from .models import HomeKitSecureVideoData
+from .notifications import HomeKitSecureVideoPairingNotification
+from .storage import HomeKitSecureVideoRecordingStateStore, async_remove_pairing_file
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
     from homeassistant.helpers.device_registry import DeviceEntry
 
-    from .data import HomeKitSecureVideoConfigEntry
+    from .models import HomeKitSecureVideoConfigEntry
 
 PLATFORMS: list[Platform] = [
     Platform.BINARY_SENSOR,
@@ -35,7 +34,9 @@ async def async_setup_entry(
     entry: HomeKitSecureVideoConfigEntry,
 ) -> bool:
     """Set up HomeKit Secure Video from a config entry."""
-    accessory_manager = HomeKitSecureVideoAccessoryManager(hass, entry)
+    accessory_manager = HomeKitSecureVideoAccessoryManager(
+        hass, entry, str(async_get_loaded_integration(hass, entry.domain).version)
+    )
     coordinator = HomeKitSecureVideoDataUpdateCoordinator(
         hass=hass,
         config_entry=entry,
@@ -44,23 +45,25 @@ async def async_setup_entry(
     entry.runtime_data = HomeKitSecureVideoData(
         accessory_manager=accessory_manager,
         coordinator=coordinator,
-        integration=async_get_loaded_integration(hass, entry.domain),
     )
     entry.async_on_unload(
         accessory_manager.async_add_status_listener(
             coordinator.async_handle_status_change
         )
     )
+
     # Registered before the accessory starts: Home Assistant does not unload an
-    # entry that never finished setting up, and this is what releases the HAP
-    # port and the data stream socket when it does not.
+    # entry that never finished setting up.
     entry.async_on_unload(accessory_manager.async_stop)
 
     try:
         await accessory_manager.async_start()
     except OSError as exception:
-        message = f"Failed to publish the HomeKit accessory: {exception}"
-        raise ConfigEntryNotReady(message) from exception
+        raise ConfigEntryNotReady(
+            translation_domain=DOMAIN,
+            translation_key="publish_failed",
+            translation_placeholders={"error": describe_error(exception)},
+        ) from exception
 
     await coordinator.async_config_entry_first_refresh()
 
@@ -84,44 +87,16 @@ async def async_migrate_entry(
     hass: HomeAssistant,
     entry: HomeKitSecureVideoConfigEntry,
 ) -> bool:
-    """
-    Bring entries created by earlier versions up to date.
-
-    Version 2 pinned the pairing code and the setup id on the entry. Version 3
-    drops the sensor that published the code as entity state, and replaces the
-    code that sensor recorded in history with a fresh one; existing pairings
-    do not depend on it.
-    """
-    _remove_pairing_code_sensor(hass, entry)
-    hass.config_entries.async_update_entry(
-        entry,
-        data={
-            **entry.data,
-            CONF_PAIRING_CODE: generate_pincode().decode(),
-            CONF_SETUP_ID: entry.data.get(CONF_SETUP_ID) or generate_setup_id(),
-        },
-        version=3,
-    )
+    """Bring entries created by earlier versions up to date."""
+    async_pin_pairing_identity(hass, entry)
     return True
-
-
-def _remove_pairing_code_sensor(
-    hass: HomeAssistant,
-    entry: HomeKitSecureVideoConfigEntry,
-) -> None:
-    entity_registry = er.async_get(hass)
-    entity_id = entity_registry.async_get_entity_id(
-        Platform.SENSOR, DOMAIN, f"{entry.entry_id}_pairing_code"
-    )
-    if entity_id is not None:
-        entity_registry.async_remove(entity_id)
 
 
 async def async_unload_entry(
     hass: HomeAssistant,
     entry: HomeKitSecureVideoConfigEntry,
 ) -> bool:
-    """Handle removal of an entry."""
+    """Unload the entities, then withdraw the accessory they show."""
     unloaded = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
     await entry.runtime_data.accessory_manager.async_stop()
     return unloaded
@@ -131,10 +106,9 @@ async def async_remove_entry(
     hass: HomeAssistant,
     entry: HomeKitSecureVideoConfigEntry,
 ) -> None:
-    """Delete the persisted HomeKit pairing and recording state of a removed entry."""
-    accessory_manager = HomeKitSecureVideoAccessoryManager(hass, entry)
-    await hass.async_add_executor_job(accessory_manager.remove_persist_file)
-    await accessory_manager.async_remove_recording_state()
+    """Delete the pairing and the recording state of a removed entry."""
+    await async_remove_pairing_file(hass, entry.entry_id)
+    await HomeKitSecureVideoRecordingStateStore(hass, entry.entry_id).async_remove()
 
 
 async def async_remove_config_entry_device(

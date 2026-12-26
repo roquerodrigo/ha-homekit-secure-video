@@ -1,26 +1,22 @@
 """Sensor platform for homekit_secure_video."""
 
-from __future__ import annotations
-
 from typing import TYPE_CHECKING
 
-from .camera_mode import HomeKitSecureVideoCameraModeSensor
-from .last_recording import HomeKitSecureVideoLastRecordingSensor
+from .camera_mode_sensor import HomeKitSecureVideoCameraModeSensor
+from .last_recording_sensor import HomeKitSecureVideoLastRecordingSensor
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
     from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-    from ..data import HomeKitSecureVideoConfigEntry
+    from ..models import HomeKitSecureVideoConfigEntry
 
-__all__ = [
-    "HomeKitSecureVideoCameraModeSensor",
-    "HomeKitSecureVideoLastRecordingSensor",
-]
+# Nothing is polled and nothing is sent, so there is nothing to limit.
+PARALLEL_UPDATES = 0
 
 
 async def async_setup_entry(
-    hass: HomeAssistant,  # noqa: ARG001
+    hass: HomeAssistant,  # noqa: ARG001 -- part of the signature Home Assistant calls
     entry: HomeKitSecureVideoConfigEntry,
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:

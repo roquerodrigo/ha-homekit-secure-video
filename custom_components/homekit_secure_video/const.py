@@ -1,7 +1,5 @@
 """Constants for homekit_secure_video."""
 
-from __future__ import annotations
-
 from logging import Logger, getLogger
 
 LOGGER: Logger = getLogger(__package__)
@@ -34,31 +32,3 @@ DEFAULT_STREAM_AUDIO = True
 
 MIN_FPS = 10
 MAX_FPS = 60
-
-APPLE_WATCH_RESOLUTION: tuple[int, int, int] = (320, 240, 15)
-
-# The resolutions a controller may request for the live stream. HomeKit picks
-# from this list in ways that do not always follow the display it renders on,
-# so it mirrors what Scrypted offers rather than trying to be clever.
-SUPPORTED_RESOLUTIONS: tuple[tuple[int, int, int], ...] = (
-    (3840, 2160, 30),
-    (2880, 1620, 30),
-    (2560, 1440, 30),
-    (1920, 1080, 30),
-    (1280, 720, 30),
-    (960, 540, 30),
-    (640, 360, 30),
-    APPLE_WATCH_RESOLUTION,
-)
-
-SQUARE_SUPPORTED_RESOLUTIONS: tuple[tuple[int, int, int], ...] = (
-    (1440, 1440, 30),
-    (1080, 1080, 30),
-    (720, 720, 30),
-    (480, 480, 30),
-    APPLE_WATCH_RESOLUTION,
-)
-
-# HomeKit expects a camera to serve several streams at once — a phone, a Mac
-# and the hub can all be watching.
-STREAM_COUNT = 8
