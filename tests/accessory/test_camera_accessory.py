@@ -98,6 +98,12 @@ async def test_linking_a_doorbell_keeps_the_ids_already_assigned(
     assert without_doorbell.items() <= ids(accessory).items()
 
 
+async def test_the_pairing_code_is_never_printed(accessory, capsys):
+    accessory.setup_message()
+
+    assert capsys.readouterr().out == ""
+
+
 async def test_snapshot_comes_from_the_camera_entity(hass, accessory):
     image = MagicMock(content=b"jpeg-bytes")
     with patch(
