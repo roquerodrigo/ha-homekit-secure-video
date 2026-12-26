@@ -139,6 +139,7 @@ class HomeKitSecureVideoRecordingDeliveries:
             self._handle_session_closed,
         )
         self._session.start()
+        self._changed()
 
     def _rejection_for(
         self, message: HomeKitSecureVideoDataStreamMessage
