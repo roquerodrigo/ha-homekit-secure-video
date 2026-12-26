@@ -8,7 +8,7 @@ Open an [issue](https://github.com/roquerodrigo/ha-homekit-secure-video/issues/n
 
 - the Home Assistant version, the integration version and the camera model and integration;
 - what you did, what you expected and what happened;
-- the diagnostics downloaded from the device or integration page (the pairing code and setup code are redacted) and the debug log of the problem.
+- the diagnostics downloaded from the device or integration page (the pairing code, the setup code and the names of the entities are redacted) and the debug log of the problem.
 
 ## Development setup
 
@@ -21,7 +21,7 @@ scripts/develop    # run Home Assistant at http://localhost:8123 with this integ
 
 `scripts/develop` uses the configuration in [`config/`](config/) and loads the integration from `custom_components/` through `PYTHONPATH`, without symlinks. To start over with fresh entity and device IDs, delete `config/.storage/core.entity_registry` and `config/.storage/core.device_registry`.
 
-Recording can only be tested end to end with a real Apple home hub (HomePod or Apple TV) and an iCloud+ plan with a free camera slot. Everything below the hub is covered by the tests.
+Recording can only be tested end to end with a real Apple home hub (HomePod or Apple TV) and an iCloud+ plan with a free camera slot. Everything below the hub is covered by the tests, which set up an entry with only the network, the camera and ffmpeg replaced (`tests/installation.py`). `tests/test_compatibility.py` holds what a paired camera depends on: a change that breaks it breaks the cameras people already paired.
 
 ## Checks
 
@@ -30,7 +30,7 @@ Run these before opening a pull request. CI runs the same ones, along with the H
 ```bash
 uv run ruff format .                                  # format
 uv run ruff check . --fix                             # lint
-uv run mypy custom_components/homekit_secure_video    # type-check
+uv run mypy                                           # type-check
 uv run pytest                                         # tests, coverage must stay at 90 % or more
 ```
 
@@ -44,7 +44,7 @@ Read [CODE_STYLE.md](CODE_STYLE.md) before adding or restructuring code, and [CL
 
 1. Fork the repository and branch from `main`.
 2. Write commit messages as [Conventional Commits](https://www.conventionalcommits.org/). Releases and their notes are generated from them. Mark breaking changes with `!` or a `BREAKING CHANGE:` footer.
-3. Update `translations/en.json` and `translations/pt-BR.json` together when you change user-facing strings. `tests/test_translations.py` fails when their keys differ.
+3. Update `translations/en.json` and `translations/pt-BR.json` together when you change user-facing strings. `tests/test_translations.py` fails when their keys or placeholders differ.
 4. Update the README when behaviour, configuration or entities change.
 5. Fill in the pull request template.
 

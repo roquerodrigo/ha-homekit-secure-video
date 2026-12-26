@@ -2,7 +2,7 @@
 
 Style conventions for the `ha-homekit-secure-video` project. Before committing,
 run `uv run ruff format --check .`, `uv run ruff check .` and
-`uv run mypy custom_components/homekit_secure_video` — all must exit cleanly.
+`uv run mypy` — all must exit cleanly.
 `uv run pytest` (with the 90 % coverage gate) follows.
 
 **Always read this file before adding or restructuring code.**
@@ -18,78 +18,96 @@ run `uv run ruff format --check .`, `uv run ruff check .` and
 
 ## File organization
 
-- **One top-level class per file — including TypedDicts and dataclasses.**
-  Multiple semantically related classes (exception families, sensor entities
-  for one platform, the typed payloads and runtime data) get grouped into a
-  package directory with one class per submodule and an `__init__.py`
-  re-exporting the public symbols.
-  - Example: `exceptions/` contains `api_client_error.py`,
-    `api_client_communication_error.py`, `api_client_authentication_error.py`,
-    plus `__init__.py`.
-  - Example: `data/` contains `post.py`, `config_data.py`, `options_data.py`,
-    `diagnostics_entry.py`, `diagnostics_payload.py`, `runtime.py`, plus an
-    `__init__.py`. Every TypedDict and dataclass gets its own file — a flat
-    multi-class `data.py` is migration debt, not a valid layout.
-  - **Relaxations**: a TypedDict or `type` alias consumed by a single module
-    may live in that consuming module instead of its own file, and leaf
-    dataclasses that describe fragments of the same payload may share one
-    module. The package-with-one-class-per-submodule layout remains the
-    default the moment a shape is shared across modules.
-- **`type` aliases are the exception: they live in `data/__init__.py`**
-  alongside the re-exports (`JsonPrimitive`, `JsonValue`, `JsonObject`,
-  `HomeKitSecureVideoConfigEntry`), not in their own files.
-- **Helper functions** may live in the same file as the single class that uses
-  them (e.g. `_verify_response_or_raise` in `api.py`).
-- **`__init__.py` of the integration package** wires `async_setup_entry`,
-  `async_unload_entry`, `async_reload_entry` and nothing else.
+- **The root of the integration holds only the modules Home Assistant looks up
+  by name** (`__init__.py`, `config_flow.py`, `diagnostics.py`), plus `const.py`.
+  Everything else lives in a package named after its concept:
+
+  | Package | Holds |
+  |---|---|
+  | `accessory/` | the published accessory: `manager.py` (publish, withdraw, reset), `camera_accessory.py` (the HAP-python camera), `camera_recording.py`, `driver.py`, `hap_server/`, `hap_services/` and `triggers/` |
+  | `coordinators/` | the coordinator that hands the status of the accessory to the entities |
+  | `datastream/` | HomeKit Data Stream: the connection and the server, `framing/`, `messages/`, `opack/`, `sessions/` and `exceptions/` |
+  | `entities/` | the base entity |
+  | `ffmpeg/` | what every ffmpeg process shares: H.264 arguments, how it ends, what it says and the redaction |
+  | `flows/` | the form schemas and the reservation of the port |
+  | `issues/` | the repair issues of a camera, and how one is raised and withdrawn |
+  | `migrations/` | one file per change of what earlier versions stored |
+  | `models/` | the data types several packages share: `config/`, `diagnostics/`, `stored/`, the source profile, the status and the runtime data |
+  | `notifications/` | the notification with the pairing code |
+  | `offer/` | what HomeKit is offered to watch and to record, for a camera and its limits |
+  | `recording/` | `configuration/` (what is offered and chosen), `encoding/` (the recorder and its supervisor), `delivery/` (`dataSend`) and `exceptions/` |
+  | `source/` | the stream of a camera entity: its address, the probe, its profile |
+  | `storage/` | the files kept next to the config entry |
+  | `streaming/` | the live views and their ffmpeg command |
+  | `binary_sensor/`, `button/`, `image/`, `sensor/` | one entity per file, and `__init__.py` with `PARALLEL_UPDATES` and `async_setup_entry` |
+
+- **One top-level class per file, with no exceptions**: entities, models,
+  TypedDicts, enums and exceptions. A platform is a package even with a single
+  entity.
+- Group by concept, then by kind. Split a package that starts to mix two
+  subjects, and do not repeat its name in the files inside it.
+- A package re-exports in `__init__.py` what the outside uses, and nothing else.
+- A helper function lives in the file of the class that uses it, or in a file
+  named after what it does. `type` aliases live next to the model they
+  describe; the JSON ones are in `models/json_types.py`.
+- **`__init__.py` of the integration package** wires the setup, the unload, the
+  migration and the removal hooks and nothing else.
+
+## Models
+
+- A model is a **clean value**: `@dataclass(frozen=True, slots=True)` with
+  fields, and at most properties that only read them. The ffmpeg commands are the
+  longest example: their arguments are properties of what was negotiated.
+- No conversion inside it (`from_tlv`, `to_payload`), no I/O and no Home
+  Assistant. A parser reads the outside world and is the only place that knows its
+  names: `source/parsers/` for ffprobe, `streaming/parsers/` for what HAP-python
+  hands over, `selected_configuration_parser.py` and `message_codec.py` for the
+  wire. A missing value is `None`, never 0 or an empty string.
+- `TypedDict` only for what really is JSON or a `dict` of HAP-python: the entry
+  data, the options, the diagnostics, the stored state and the negotiated stream.
+- A secret field uses `field(repr=False)`, so printing the model never shows it.
 
 ## Entities: one class per entity
 
 - **One class per entity.** Every entity gets its own dedicated class — never
   share a generic class parameterized by an `EntityDescription` subclass with
   callable fields like `value_fn` or `action_fn`. Encode the entity's behaviour
-  directly in its class via `@property` and class-level `_attr_*` constants
-  (or a plain `EntityDescription` instance assigned at the class level).
+  directly in its class via `@property` and class-level `_attr_*` constants.
   - Don't write an `<DOMAIN><Platform>Description` subclass with a
     `value_fn` / `action_fn` field.
-  - Do write `<DOMAIN><Name><Platform>` (e.g. `HomeKitSecureVideoStatusSensor`,
-    `HomeKitSecureVideoCancelButton`, `HomeKitSecureVideoDoorBinarySensor`).
+  - Do write `<DOMAIN><Name><Platform>` (e.g. `HomeKitSecureVideoCameraModeSensor`,
+    `HomeKitSecureVideoResetPairingButton`, `HomeKitSecureVideoPairedBinarySensor`).
 - The reason: each entity is a discrete contract; mixing them through a
   generic class hides the contract behind indirection and discourages per-entity
   refinement (icons, state attributes, custom logic).
-- **Entity icons live in `icons.json`**
-  (`entity.<platform>.<translation_key>.default`), keyed by the entity's
-  `translation_key` — not in `_attr_icon`. The icons file supports state- and
-  range-based variants and keeps presentation out of Python.
+- **Everything that describes an entity is declared in its class**, the icon
+  included: `_attr_icon` when it is fixed, an `icon` property when it follows
+  the state. Only names and state labels live elsewhere, in `translations/`,
+  because each language has its own. There is no `icons.json`: Home Assistant
+  needs one only for actions, triggers and conditions.
 
 ## Naming
 
-- Public classes are prefixed with `HomeKitSecureVideo` (rename to
-  `<YourDomain>` when forking).
+- Classes are prefixed with `HomeKitSecureVideo`.
 - Concrete platform entities end with the entity type:
-  `HomeKitSecureVideoSensor`, `HomeKitSecureVideoBinarySensor`,
-  `HomeKitSecureVideoSwitch`.
-- Exception classes end with `Error`: `HomeKitSecureVideoApiClientError`,
-  `…CommunicationError`, `…AuthenticationError`.
+  `HomeKitSecureVideoLastRecordingSensor`, `HomeKitSecureVideoPairingQrCodeImage`.
+- Exception classes end with `Error`: `HomeKitSecureVideoDataStreamError`,
+  `HomeKitSecureVideoOpackError`, `HomeKitSecureVideoRecordingError`.
 - Private attributes / functions are prefixed with `_`.
 
 ## Typing
 
-**Strict typing. No generics, no `Any`.** Mypy (`uv run mypy custom_components/homekit_secure_video`) enforces this.
+**Strict typing. No generics, no `Any`.** Mypy (`uv run mypy`) enforces this.
 
 Banned: `typing.Any`, `object` as a value type, bare `dict` / `list` / `tuple` /
 `set`, `dict[str, Any]`, `Mapping[str, Any]`.
 
 Required:
 
-- `TypedDict` for known dict / JSON shapes (see the `data/` package for the
-  canonical examples: `HomeKitSecureVideoPost`, `HomeKitSecureVideoConfigData`,
-  `HomeKitSecureVideoOptionsData`, `HomeKitSecureVideoDiagnosticsPayload`,
-  one per file).
-- `@dataclass` for structured records (`HomeKitSecureVideoData` in
-  `data/runtime.py`).
-- Named `type` aliases for recursive / shared shapes — `JsonPrimitive`,
-  `JsonValue`, `JsonObject` in `data/__init__.py`.
+- Frozen dataclasses for the models and `TypedDict` for real JSON (see "Models").
+- Named `type` aliases for recursive / shared shapes: `JsonPrimitive`, `JsonValue`
+  and `JsonObject` in `models/json_types.py`, `OpackValue` in `datastream/opack/`,
+  `TaskFactory` in `ffmpeg/`.
 - `frozenset[str]` / `tuple[str, ...]` for fixed string collections.
 - `cast("TypedDictName", value)` at HA framework boundaries that hand us a
   permissive type (e.g. `entry.data` is `MappingProxyType[str, Any]`).
@@ -101,32 +119,65 @@ with a one-line comment explaining the deliberate narrowing — see
 
 ## Properties and `__init__`
 
-- **Always prefer `@property`** over assigning `_attr_*` values in `__init__`.
-  Properties are computed lazily from backing fields stored on the parent class
-  (e.g. `self.coordinator`, `self.entity_description`).
+- **A fixed value is an `_attr_*` constant of the class; a value that can change
+  is a `@property`.** `translation_key`, `icon`, `device_class` and `options` are
+  constants. `unique_id`, `device_info`, `available` and the state are properties.
+  `sensor/camera_mode_sensor.py` is the example.
+- **Never assign `_attr_*` in `__init__` or in a method.** State the entity owns
+  itself is a private field read by a property, such as the date of the QR code.
 - When the body of `__init__` would only call `super().__init__(...)`, omit
   `__init__` entirely and let Python inherit the parent.
-- Class-level constants like `_attr_attribution = ATTRIBUTION` and
-  `_attr_has_entity_name = True` are fine — they don't depend on instance
-  state.
+
+## What a paired HomeKit remembers
+
+HomeKit stores the ids of the services and characteristics, and a home hub does not
+negotiate a recording again. `tests/test_compatibility.py` holds what a controller
+reads, and has to stay green with its fixture untouched:
+
+- HAP-python numbers the services in the order they are added. Nothing in
+  `accessory/camera_accessory.py` may be reordered, and a new service goes last.
+- `add_active_to_stream_managements` looks redundant and is not: the ids it uses up
+  are what the later services are numbered after.
+- The offer of `offer/` for the same camera and limits may not change: the
+  configuration HomeKit chose from another offer is thrown away.
+- The pairing file, the recording state, the port, the pairing code and the setup id
+  of an entry keep their name, their format and their value.
+
+## Tasks and processes
+
+- **Work that waits runs on a background task of the config entry.** Classes that do
+  not know the entry take a `TaskFactory`. Never a bare `asyncio.create_task`, nor
+  `hass.async_create_task` for something that sleeps: Home Assistant would wait for
+  it while it starts or stops.
+- A child process belongs to the one task that starts reading it, inside
+  `try`/`finally`, and `async_end_process` is the only way to end one. It takes at
+  most `PROCESS_END_SECONDS`, and every limit around it is longer than what it
+  waits for.
+- **Publishing, withdrawing and resetting share one lock**, and check inside it that
+  the entry is still loaded.
+- After every `await` that comes before a process is started, whoever asked may be
+  gone. A live view that is opening is a task its owner can call off.
+- Every attempt of the recorder that does not end with a running one is followed by
+  another, whatever was raised: only a cancellation ends them. The integration of a
+  camera may let any error out, so `HomeKitSecureVideoCameraSource` catches them all.
+- A callback that reaches the listeners from the write of a controller or from the
+  data stream is guarded where it is called: `_handle_change` of the recording.
+- Setup registers what releases a resource before it acquires it, and
+  `EVENT_HOMEASSISTANT_STOP` withdraws the accessory: Home Assistant does not unload
+  entries when it stops.
+- Never `suppress(asyncio.CancelledError)` around an `await`: it swallows the
+  cancellation of the caller too. Cancel, then
+  `await asyncio.gather(task, return_exceptions=True)`.
 
 ## Imports
 
-- Always start every module with `from __future__ import annotations` so type
-  hints become lazy strings and the runtime cost of `if TYPE_CHECKING` imports
-  is zero.
-- Same-package relative imports (`from .module import …`) are the default.
-- Move type-only imports into a `TYPE_CHECKING` block (Ruff `TC001`/`TC003`):
-
-  ```python
-  from __future__ import annotations
-  from typing import TYPE_CHECKING
-
-  if TYPE_CHECKING:
-      from collections.abc import Mapping
-      from .data import HomeKitSecureVideoConfigData
-  ```
-
+- No `from __future__ import annotations`. Python 3.14 evaluates annotations
+  only when they are read, so a name imported under `TYPE_CHECKING` needs no
+  quotes. Quotes remain in `cast("Name", value)` and in the brackets of a base
+  class.
+- Relative imports (`from .module import …`, `from ..models import …`) are the
+  convention, and `TID252` is ignored for the whole project.
+- Move type-only imports into a `TYPE_CHECKING` block (Ruff `TC001`/`TC003`).
 - `noqa` comments are reserved for unavoidable framework constraints (e.g.
   `# noqa: ARG001` for HA-framework callback parameters that must exist but go
   unused). Document the reason inline if non-obvious. Never silence to "make
@@ -170,70 +221,65 @@ with a one-line comment explaining the deliberate narrowing — see
   - `warning` — recoverable failures (transient API error, falling back).
   - `error` / `exception` — unrecoverable in current cycle; pair `exception`
     with caught exceptions inside `except` blocks for full tracebacks.
-- Never log secrets (`token`, `password`, `key`, full headers). The
-  `Coordinator → UpdateFailed` mapping should swallow the original exception's
-  string form when it could expose them.
+- **Never log the address of a camera or the key of a stream.** An address carries
+  its credentials in the user info, in the query string or as a token in the path,
+  and ffmpeg quotes it in its errors. Whatever may hold one goes through `redact` of
+  `ffmpeg/`, with the `secrets` of the command; `read_error_lines` already does it.
+  The error of somebody else goes through `describe_error`. A camera is named by its
+  entity id.
+- `loggers` is left out of the manifest on purpose. HAP-python writes every decrypted
+  request and answer at debug level, the camera snapshots and the keys of the live
+  view included, and people attach their debug log to public issues.
+- HAP-python prints the pairing code to the standard output. `setup_message` is
+  overridden to keep it out of the log.
 
 ## Error messages
 
 - Format: `"Failed to <verb> <object>: <cause>"` where `<cause>` is the
   exception or a short reason. Keep them short and grep-able.
-- Pre-validate inputs before the network call so user-facing errors point at
-  the bad input, not a downstream traceback (`config_flow._validate` rejects
-  malformed credentials before contacting the API).
-- Custom exceptions get the same hierarchy:
-  `HomeKitSecureVideoApiClientError` (base) → `…CommunicationError` (timeout,
-  connection, DNS) and `…AuthenticationError` (401/403). Wrap raw upstream
-  errors at the API client boundary; everything above only catches the
-  custom hierarchy.
+- What a controller writes comes straight off the wire. It is checked where it is
+  read, and becomes `HomeKitSecureVideoDataStreamError` or
+  `HomeKitSecureVideoRecordingError`: any other exception reaches the controller as
+  a failed write, which the Home app reports as "unable to configure".
+- Every error that reaches the user carries a `translation_key`.
 
 ## Coordinator and runtime data
 
-- All API state flows through `entry.runtime_data: HomeKitSecureVideoData`
-  (`data/runtime.py`). Never store integration state in `hass.data` — `runtime_data` is
-  auto-discarded on unload, the legacy `hass.data[DOMAIN][entry_id]` pattern is
-  not.
-- The coordinator is typed as `DataUpdateCoordinator[HomeKitSecureVideoPost]`
-  (or whatever your real payload TypedDict is). `_async_update_data` returns
-  the typed payload.
-- Use `await coordinator.async_config_entry_first_refresh()` during
-  `async_setup_entry` (not `async_refresh()`) — a failed first refresh raises
-  `ConfigEntryNotReady` and HA retries with backoff automatically.
-- Pass `always_update=False` to the coordinator when the payload TypedDict
-  compares cleanly with `__eq__`; HA then skips listener callbacks and state
-  writes when the data hasn't changed.
-- Use `self.async_contexts()` inside `_async_update_data` to scope API work to
-  the entities currently subscribed — disabled entities shouldn't drive
-  network calls.
-- Error mapping inside `_async_update_data`:
-  - Communication errors → `raise UpdateFailed("Failed to …: %s" % err)`. Pass
-    `retry_after=<seconds>` when the upstream signals an explicit backoff (e.g.
-    HTTP 429 `Retry-After`).
-  - Authentication errors → `raise ConfigEntryAuthFailed(...)` — HA cancels
-    further updates and starts the `SOURCE_REAUTH` flow.
-  - Never let raw upstream exception strings reach `UpdateFailed` when they
-    could carry tokens; convert to a sanitized message at the API client.
+- All state flows through `entry.runtime_data: HomeKitSecureVideoData`
+  (`models/runtime_data.py`), never `hass.data`. It does not exist on an unloaded
+  entry: a hook that can run on one checks `entry.state` first.
+- The coordinator is a `DataUpdateCoordinator[HomeKitSecureVideoAccessoryStatus]`
+  that polls nothing: `update_interval` is `None`, and
+  `async_handle_status_change` publishes what the accessory pushes. The entities
+  get their subscription and their single value from it.
+- `await coordinator.async_config_entry_first_refresh()` runs during
+  `async_setup_entry`, after the accessory is published.
 
-## Config / options / repairs / diagnostics
+## Config / options / issues / diagnostics
 
 - `config_flow.py` carries the `user` and `reconfigure` steps, sharing one
-  `_validate_camera` helper and one `_camera_schema` builder.
+  `_validate_camera` helper and the schema builder in `flows/camera_schema.py`.
 - There is no options flow (see `CLAUDE.md`): the reconfigure step edits the
-  streaming options too. Their fields live in `streaming_options.py`, they are
+  streaming options too. Their fields live in `flows/streaming_options.py`, they are
   stored in `entry.options`, and new options keys go into the
-  `HomeKitSecureVideoOptionsData` TypedDict in `data/options_data.py`.
-- `issues.py` raises and withdraws informational repair issues. None is
-  fixable, so there is no `repairs.py`.
-- `diagnostics.py` returns `HomeKitSecureVideoDiagnosticsPayload`. Sensitive
-  keys go into the `TO_REDACT: frozenset[str]` constant.
+  `HomeKitSecureVideoOptionsData` TypedDict in `models/config/options_data.py`.
+- `issues/` raises and withdraws informational repair issues. Their id starts with
+  the id of the entry, they go away with the cause, the unload and the removal of the
+  entry, and none is fixable, so there is no `repairs.py`.
+- `diagnostics.py` returns `HomeKitSecureVideoDiagnosticsPayload`, and only the entry
+  section when the entry is not loaded. Sensitive keys go into the
+  `TO_REDACT: frozenset[str]` constant, the entity ids included. The entry title is
+  left out, because it is the name of the camera.
 
 ## Translations
 
 - Two locales: `en.json` and `pt-BR.json`. `tests/test_translations.py`
-  parametrizes over every locale and fails if their nested key sets diverge.
+  parametrizes over every locale and fails if their nested key sets or their
+  placeholders diverge.
 - Issue strings live under `issues.<issue_id>`; flow strings, the streaming
   options included, under `config.step.<step_id>`; entity names under
-  `entity.<platform>.<key>.name`.
+  `entity.<platform>.<key>.name`; errors shown to the user under
+  `exceptions.<key>.message`. Every form field has a `data_description`.
 
 ## HACS publishing requirements
 
@@ -257,9 +303,13 @@ must stay green:
   config entry publishes exactly one camera as one HomeKit accessory, and that
   accessory is the single device the entry registers — `hub` is for a gateway
   exposing several, and `service` for an entry that is not a device at all.
-  There is deliberately no bridge (see `CLAUDE.md`).
+  There is deliberately no bridge (see `CLAUDE.md`). `categories` and
+  `connectivity` are how people find the integration in the Marketplace.
+- `requirements` pins a library exactly, except the ones core also uses:
+  `HAP-python` has a `>=` floor, and the tests run on the version Home Assistant
+  pins. See "HAP-python" in `CLAUDE.md` before that version changes.
 - `hacs.json` at the repo root pins the minimum HA core via the
-  `homeassistant` key. This is the third HA pin (see `CLAUDE.md`).
+  `homeassistant` key, always the latest release (see `CLAUDE.md`).
 - Brand assets live under `custom_components/<domain>/brand/` — `icon.png`,
   `logo.png` (+ `@2x` variants) and `icon.svg`. This repository ships the Apple
   HomeKit artwork described in
@@ -360,14 +410,17 @@ and `CHANGELOG.md`:
 
 - Ruff configuration lives in `pyproject.toml` (`[tool.ruff]`) with `select = ["ALL"]`.
 - Mypy configuration lives in `pyproject.toml` (`[tool.mypy]`). Run both with
-  `uv run ruff check .` and `uv run mypy custom_components/homekit_secure_video`.
+  `uv run ruff check .` and `uv run mypy`.
 - After every change run `uv run ruff format --check .`, `uv run ruff check .`,
-  `uv run mypy custom_components/homekit_secure_video` and `uv run pytest`.
+  `uv run mypy` and `uv run pytest`.
   Both gates mirror CI. `scripts/lint` is a thin wrapper that only chains
   these four commands — running it or running the commands directly is
   equivalent; the wrapper exists so CI, docs and local habits share one
   source of truth.
-- Tests live in `tests/`, mirroring the production layout. The 90 % coverage
+- Tests live in `tests/`, mirroring the production layout. `installation.py` sets an
+  entry up with only the network, the camera and ffmpeg replaced: prefer it for
+  anything about lifecycles. `fake_ffmpeg.py` is a real child process, so a test can
+  tell whether one was left behind. The 90 % coverage
   gate (`pyproject.toml`, `[tool.pytest.ini_options]`) prevents untested code
   from sneaking in. When a test
   exercises a state that is impossible under the new types, update or remove

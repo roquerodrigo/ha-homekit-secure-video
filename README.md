@@ -85,7 +85,7 @@ Open the integration, select the three-dot menu of the camera and select **Recon
 | Re-encode video      | Whether to re-encode the video for HomeKit                                                   | On      |
 | Include audio        | Send the camera's audio to the Home app in live view. No effect on a camera without audio   | On      |
 
-The three maximums apply to live view and to recordings. Home Assistant also avoids offering HomeKit a larger picture or a higher frame rate than the camera sends.
+The three maximums apply to live view and to recordings. Home Assistant also leaves out what is larger or faster than the camera sends. HomeKit does not record below 1280x720 (720x720 for a square camera) or 15 frames per second, so that is what a lower maximum or a smaller camera gets.
 
 ### Re-encoding
 
@@ -133,7 +133,7 @@ The pairing and the recording settings HomeKit chose are kept across restarts, s
 
 **You want to add the camera to another Home, or start over.** Press **Reset pairing**, then pair again with the QR code or the code in the notification.
 
-**Something else is wrong.** Download the diagnostics from the camera's device page and attach them to an [issue](https://github.com/roquerodrigo/ha-homekit-secure-video/issues), along with the debug log. The pairing code is removed from the diagnostics, and camera passwords are removed from the log.
+**Something else is wrong.** Download the diagnostics from the camera's device page and attach them to an [issue](https://github.com/roquerodrigo/ha-homekit-secure-video/issues), along with the debug log. The diagnostics leave out the pairing code and the names of your entities, and this integration only logs the host of a camera address, never its password.
 
 ## Known limitations
 
