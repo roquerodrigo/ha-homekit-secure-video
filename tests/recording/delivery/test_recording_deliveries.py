@@ -84,7 +84,7 @@ async def test_an_open_request_starts_a_recording(hub):
 
     assert hub.deliveries.is_in_flight
     assert hub.deliveries.started == 1
-    assert hub.changes == []
+    assert hub.changes == [True]
 
 
 @pytest.mark.parametrize(
@@ -139,7 +139,7 @@ async def test_the_hub_acknowledging_ends_the_recording(hub):
     hub.send("ack", {"streamId": 42, "endOfStream": True})
 
     assert not hub.deliveries.is_in_flight
-    assert hub.changes == [False]
+    assert hub.changes == [True, False]
 
 
 @pytest.mark.parametrize(
@@ -177,7 +177,7 @@ async def test_a_recording_that_is_not_allowed_any_more_is_closed(hub):
         {"streamId": 42, "reason": REASONS.NOT_ALLOWED},
     )
     hub.deliveries.abort()
-    assert hub.changes == [False]
+    assert hub.changes == [True, False]
 
 
 @pytest.mark.parametrize(
