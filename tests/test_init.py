@@ -4,7 +4,10 @@ from homeassistant.config_entries import ConfigEntryState
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import issue_registry
 
-from custom_components.homekit_secure_video import async_remove_config_entry_device
+from custom_components.homekit_secure_video import (
+    async_migrate_entry,
+    async_remove_config_entry_device,
+)
 from custom_components.homekit_secure_video.const import DOMAIN
 from custom_components.homekit_secure_video.issues import async_review_recorder_health
 from custom_components.homekit_secure_video.storage import pairing_file
@@ -139,3 +142,12 @@ async def test_removing_an_entry_leaves_no_issue(hass, setup_integration):
     assert not issue_registry.async_get(hass).async_get_issue(
         DOMAIN, f"{entry_id}_recorder_unavailable"
     )
+
+
+async def test_a_later_version_keeps_its_pairing(hass, config_entry):
+    hass.config_entries.async_update_entry(config_entry, version=4)
+    data = dict(config_entry.data)
+
+    assert not await async_migrate_entry(hass, config_entry)
+
+    assert config_entry.data == data

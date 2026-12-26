@@ -11,7 +11,7 @@ from .const import DOMAIN
 from .coordinators import HomeKitSecureVideoDataUpdateCoordinator
 from .ffmpeg import describe_error
 from .issues import async_clear_issues
-from .migrations import async_pin_pairing_identity
+from .migrations import PINNED_IDENTITY_VERSION, async_pin_pairing_identity
 from .models import HomeKitSecureVideoData
 from .notifications import HomeKitSecureVideoPairingNotification
 from .storage import HomeKitSecureVideoRecordingStateStore, async_remove_pairing_file
@@ -96,6 +96,9 @@ async def async_migrate_entry(
     entry: HomeKitSecureVideoConfigEntry,
 ) -> bool:
     """Bring entries created by earlier versions up to date."""
+    if entry.version > PINNED_IDENTITY_VERSION:
+        # Written by a later version, whose pairing code is not ours to replace.
+        return False
     async_pin_pairing_identity(hass, entry)
     return True
 
