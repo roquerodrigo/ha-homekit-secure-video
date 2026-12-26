@@ -1,5 +1,6 @@
 """HomeKit camera accessory backed by a Home Assistant camera entity."""
 
+import asyncio
 from typing import TYPE_CHECKING, cast
 
 from homeassistant.components import camera
@@ -20,7 +21,6 @@ from .hap_services import (
 from .triggers import HomeKitSecureVideoDoorbellTrigger, HomeKitSecureVideoMotionTrigger
 
 if TYPE_CHECKING:
-    import asyncio
     from collections.abc import Callable, Coroutine
 
     from homeassistant.core import HomeAssistant
@@ -169,8 +169,7 @@ class HomeKitSecureVideoCameraAccessory(Camera):
         for trigger in (self._motion, self._doorbell):
             if trigger is not None:
                 trigger.stop()
-        await self._live_views.async_stop()
-        await self.recording.async_stop()
+        await asyncio.gather(self._live_views.async_stop(), self.recording.async_stop())
         await super().stop()
 
     async def async_get_snapshot(self, image_size: dict[str, int]) -> bytes:

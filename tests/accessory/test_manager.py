@@ -8,6 +8,7 @@ from homeassistant.helpers import issue_registry as ir
 
 from custom_components.homekit_secure_video.accessory import manager as module
 from custom_components.homekit_secure_video.const import DOMAIN
+from custom_components.homekit_secure_video.ffmpeg import PROCESS_END_SECONDS
 from custom_components.homekit_secure_video.models import (
     HomeKitSecureVideoAccessoryStatus,
     HomeKitSecureVideoSourceProfile,
@@ -134,7 +135,10 @@ async def test_a_step_that_hangs_does_not_block_the_unload(
 
     mock_accessory_driver.async_stop.side_effect = never_returns
 
-    with patch.object(module, "STOP_SECONDS", 0.01):
+    with (
+        patch.object(module, "STOP_SECONDS", 0.01),
+        patch.object(module._bounded, "__defaults__", (0.01,)),
+    ):
         await manager.async_stop()
 
     assert "Timed out stopping the accessory driver" in caplog.text
@@ -152,6 +156,23 @@ async def test_a_step_that_fails_does_not_block_the_unload(
 
     assert "Failed to stop the data stream server" in caplog.text
     mock_accessory_driver.async_stop.assert_awaited_once()
+
+
+async def test_the_accessory_stops_even_when_the_driver_never_gets_to_it(
+    manager, mock_accessory_driver, mock_camera_accessory
+):
+    order = []
+    mock_accessory_driver.async_stop.side_effect = lambda: order.append("driver")
+    mock_camera_accessory.stop.side_effect = lambda: order.append("accessory")
+
+    await manager.async_stop()
+
+    assert order == ["accessory", "driver"]
+
+
+def test_the_limit_of_the_accessory_is_longer_than_what_it_waits_for():
+    """It ends the attempt it calls off and then the recorder, one after the other."""
+    assert module.ACCESSORY_STOP_SECONDS > 2 * PROCESS_END_SECONDS
 
 
 async def test_a_data_stream_server_that_will_not_start_defers_the_setup(
