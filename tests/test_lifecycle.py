@@ -285,6 +285,37 @@ async def test_home_assistant_does_not_wait_for_a_reset(hass, installation):
     assert installation.announced == 0
 
 
+async def test_a_stop_while_announcing_withdraws_the_announcement(hass, installation):
+    installation.announcing.clear()
+    setup = asyncio.create_task(installation.publish())
+    await eventually(lambda: installation.announced)
+
+    assert await _stop_home_assistant(hass) < 5
+
+    installation.announcing.set()
+    await asyncio.gather(setup, return_exceptions=True)
+    assert installation.listening == []
+    assert installation.announced == 0
+
+
+async def test_a_reset_cancelled_while_announcing_can_be_repeated(installation):
+    """Zeroconf refuses a name that the interrupted start left registered."""
+    entry = await installation.publish()
+    manager = entry.runtime_data.accessory_manager
+    installation.announcing.clear()
+    reset = asyncio.create_task(manager.async_reset_pairing())
+    register = installation.zeroconf.async_register_service
+    await eventually(lambda: register.await_count == 2)
+
+    reset.cancel()
+    await asyncio.gather(reset, return_exceptions=True)
+    installation.announcing.set()
+    await manager.async_reset_pairing()
+
+    assert len(installation.listening) == 1
+    assert installation.announced == 1
+
+
 async def test_a_failure_after_publishing_withdraws_the_accessory(hass, installation):
     with (
         patch(

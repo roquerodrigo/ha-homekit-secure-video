@@ -96,7 +96,6 @@ class HomeKitSecureVideoAccessoryManager:
         self._publishing: asyncio.Timeout | None = None
         self._final_status: HomeKitSecureVideoAccessoryStatus | None = None
         self._driver: HomeKitSecureVideoAccessoryDriver | None = None
-        self._driver_started = False
         self._accessory: HomeKitSecureVideoCameraAccessory | None = None
         self._source: HomeKitSecureVideoCameraSource | None = None
         self._data_stream_server = HomeKitSecureVideoDataStreamServer()
@@ -296,7 +295,6 @@ class HomeKitSecureVideoAccessoryManager:
 
         await self._hass.async_add_executor_job(driver.add_accessory, accessory)
         await driver.async_start()
-        self._driver_started = True
         LOGGER.debug("Published %s on port %s", self._entry.title, config["port"])
         self._notify_status_listeners()
 
@@ -340,20 +338,19 @@ class HomeKitSecureVideoAccessoryManager:
         """
         driver = self._driver
         accessory = self._accessory
-        driver_started = self._driver_started
         self._driver = None
         self._accessory = None
         self._source = None
-        self._driver_started = False
 
         await _bounded("data stream server", self._data_stream_server.async_stop())
         if accessory is not None:
             await _bounded("accessory", accessory.stop(), ACCESSORY_STOP_SECONDS)
         if driver is not None and (
-            # pyhap's own stop assumes a driver that started: it unregisters an
-            # mDNS service that was never registered and cancels a cleanup
-            # that was never scheduled.
-            not driver_started
+            # pyhap's own stop assumes a driver that listens and got to its mDNS
+            # record: it withdraws that record, and cancels a cleanup that was
+            # never scheduled. A start interrupted while it announced the record
+            # did get there, and left it registered.
+            driver.mdns_service_info is None
             # It also unregisters mDNS before it closes the HAP socket, so a
             # step that gave up halfway can leave the reserved port held.
             or not await _bounded("accessory driver", driver.async_stop())

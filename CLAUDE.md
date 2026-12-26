@@ -60,6 +60,7 @@ uv run --with 'HAP-python[QRCode]==6.0.1' pytest
 - `tests/test_wire.py` and `tests/test_recording.py`: a controller that verifies its pairing over a real connection, and does everything HomeKit does;
 - `accessory/hap_server/`: `HAPServer.async_start`, and `HAPServerProtocol.connection_made`, whose request handler becomes ours;
 - `accessory/driver.py`: 6 leaves out of `/accessories` the value of a characteristic whose read fails, and `_answer_accessory_read` keeps the stored one;
+- `accessory/manager.py`: `async_start` of 6 waits until the mDNS record is announced, so a start interrupted there has a record to withdraw. `mdns_service_info` tells;
 - `AccessoryDriver.derive_session_key`, `Camera.start_stream`, `stop_stream`, `set_streaming_available` and `Accessory.setup_message`.
 
 ## Architecture
