@@ -10,7 +10,7 @@ if TYPE_CHECKING:
 
 
 class HomeKitSecureVideoDiagnosticsPayload(TypedDict):
-    """What the diagnostics of an entry hold."""
+    """What the diagnostics of an entry hold; only the entry when it is not loaded."""
 
     entry: HomeKitSecureVideoDiagnosticsEntry
     accessory: NotRequired[HomeKitSecureVideoAccessoryDiagnostics]

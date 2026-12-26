@@ -1,3 +1,4 @@
+import json
 from dataclasses import asdict, replace
 from datetime import UTC, datetime
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -45,17 +46,16 @@ async def test_the_dump_describes_the_accessory(
 
     assert diagnostics == {
         "entry": {
-            "title": "Front Door",
             "version": 3,
             "domain": "homekit_secure_video",
             "state": "loaded",
             "data": {
-                "camera_entity_id": CAMERA_ENTITY_ID,
-                "motion_entity_id": MOTION_ENTITY_ID,
-                "doorbell_entity_id": DOORBELL_ENTITY_ID,
+                "camera_entity_id": REDACTED,
+                "motion_entity_id": REDACTED,
+                "doorbell_entity_id": REDACTED,
                 "port": HAP_PORT,
                 "pairing_code": REDACTED,
-                "setup_id": SETUP_ID,
+                "setup_id": REDACTED,
             },
             "options": {},
         },
@@ -71,6 +71,22 @@ async def test_the_dump_describes_the_accessory(
         "camera_source": asdict(SOURCE_PROFILE),
         "recording": RECORDING_DIAGNOSTICS,
     }
+
+
+async def test_nothing_that_pairs_or_identifies_is_in_the_dump(hass, setup_integration):
+    dump = json.dumps(await async_get_config_entry_diagnostics(hass, setup_integration))
+
+    for secret in (
+        PAIRING_CODE,
+        SETUP_ID,
+        SETUP_URI,
+        CAMERA_ENTITY_ID,
+        MOTION_ENTITY_ID,
+        DOORBELL_ENTITY_ID,
+        setup_integration.title,
+        "rtsp://",
+    ):
+        assert secret not in dump
 
 
 async def test_the_last_recording_is_dated(
@@ -92,6 +108,13 @@ async def test_a_camera_that_is_not_available_does_not_fail_the_dump(
 
     assert dump["camera_source"] is None
     assert dump["recording"] == RECORDING_DIAGNOSTICS
+
+
+async def test_an_entry_that_never_loaded_only_describes_itself(hass, config_entry):
+    dump = await async_get_config_entry_diagnostics(hass, config_entry)
+
+    assert dump.keys() == {"entry"}
+    assert dump["entry"]["state"] == "not_loaded"
 
 
 def test_the_status_never_shows_the_code_in_a_log():
