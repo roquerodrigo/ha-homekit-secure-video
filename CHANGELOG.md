@@ -1,5 +1,33 @@
 # Changelog
 
+## [0.3.0](https://github.com/roquerodrigo/ha-homekit-secure-video/compare/v0.2.7...v0.3.0) (2026-12-26)
+
+This release requires Home Assistant 2026.12.3 or newer and fixes problems with recording, live view, pairing, shutdown and privacy.
+
+### Breaking changes
+
+- Home Assistant 2026.12.3 or newer is required, so update it before installing this version. Paired cameras and their settings are kept. ([#82](https://github.com/roquerodrigo/ha-homekit-secure-video/pull/82))
+
+### Improvements
+
+- The minimum required version of HAP-python is now 5.2.0. ([#82](https://github.com/roquerodrigo/ha-homekit-secure-video/pull/82))
+- Error messages shown by the integration in Home Assistant are now translated. ([#82](https://github.com/roquerodrigo/ha-homekit-secure-video/pull/82))
+- The camera settings form now explains the maximum width, height and frame rate options. ([#82](https://github.com/roquerodrigo/ha-homekit-secure-video/pull/82))
+
+### Bug fixes
+
+- Recording now resumes on its own after a camera was unavailable, instead of staying stopped until the integration was reloaded. ([#82](https://github.com/roquerodrigo/ha-homekit-secure-video/pull/82))
+- The Recording sensor now turns on when a recording starts, instead of possibly staying off for the whole clip. ([#82](https://github.com/roquerodrigo/ha-homekit-secure-video/pull/82))
+- Closing a live view while it is still opening no longer leaves a video process running and its stream slot occupied. ([#82](https://github.com/roquerodrigo/ha-homekit-secure-video/pull/82))
+- Video processes are no longer left running after Home Assistant stops, the integration is unloaded or a camera check is cancelled. ([#82](https://github.com/roquerodrigo/ha-homekit-secure-video/pull/82))
+- Waiting to retry a recording no longer delays Home Assistant startup or shutdown. ([#82](https://github.com/roquerodrigo/ha-homekit-secure-video/pull/82))
+- Pressing Reset pairing twice, or reloading during a reset, no longer publishes the same camera twice. ([#82](https://github.com/roquerodrigo/ha-homekit-secure-video/pull/82))
+- Camera passwords and stream keys from live views are no longer written to the debug log. ([#82](https://github.com/roquerodrigo/ha-homekit-secure-video/pull/82))
+- The pairing code and its QR code are no longer printed to standard output when an unpaired camera starts. ([#82](https://github.com/roquerodrigo/ha-homekit-secure-video/pull/82))
+- Diagnostics no longer include the setup ID, entity IDs or camera name, and can be downloaded when setup has failed. ([#82](https://github.com/roquerodrigo/ha-homekit-secure-video/pull/82))
+- Removing a camera from the integration now also removes its repair issues. ([#82](https://github.com/roquerodrigo/ha-homekit-secure-video/pull/82))
+- Downgrading from a later version of the integration no longer replaces the camera's pairing code. ([#82](https://github.com/roquerodrigo/ha-homekit-secure-video/pull/82))
+
 ## [0.2.7](https://github.com/roquerodrigo/ha-homekit-secure-video/compare/v0.2.6...v0.2.7) (2026-12-06)
 
 ### Bug fixes
