@@ -417,3 +417,30 @@ async def test_a_reset_pairing_that_cannot_republish_hands_over_to_a_reload(
         await manager.async_reset_pairing()
 
     reload.assert_called_once_with(setup_integration.entry_id)
+
+
+async def test_separate_live_camera_is_probed_independently(
+    hass, config_entry, setup_integration_factory, mock_source_probe
+):
+    from custom_components.homekit_secure_video.accessory import manager as module
+
+    from .conftest import CAMERA_ENTITY_ID, SOURCE_PROFILE
+
+    live_entity = "camera.live"
+    live_profile = {**SOURCE_PROFILE, "width": 2560, "height": 1440, "frame_rate": 25}
+    hass.config_entries.async_update_entry(
+        config_entry, data={**config_entry.data, "live_camera_entity_id": live_entity}
+    )
+    mock_source_probe.side_effect = [SOURCE_PROFILE, live_profile]
+    source = module.camera.async_get_stream_source
+    source.side_effect = ["rtsp://camera/recording", "rtsp://camera/live"]
+
+    await setup_integration_factory()
+
+    assert [call.args[1] for call in source.await_args_list] == [
+        CAMERA_ENTITY_ID,
+        live_entity,
+    ]
+    args = module.HomeKitSecureVideoCameraAccessory.call_args
+    assert args.args[5] == SOURCE_PROFILE
+    assert args.kwargs["live_source_profile"] == live_profile

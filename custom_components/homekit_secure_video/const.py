@@ -11,6 +11,7 @@ MANUFACTURER = "Home Assistant"
 MODEL = "HomeKit Secure Video Camera"
 
 CONF_CAMERA_ENTITY_ID = "camera_entity_id"
+CONF_LIVE_CAMERA_ENTITY_ID = "live_camera_entity_id"
 CONF_PAIRING_CODE = "pairing_code"
 CONF_SETUP_ID = "setup_id"
 CONF_MOTION_ENTITY_ID = "motion_entity_id"

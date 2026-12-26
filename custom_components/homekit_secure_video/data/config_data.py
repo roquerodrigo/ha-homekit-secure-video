@@ -12,6 +12,7 @@ class HomeKitSecureVideoConfigData(TypedDict):
     port: int
     pairing_code: str
     setup_id: str
+    live_camera_entity_id: NotRequired[str]
     motion_entity_id: NotRequired[str]
     doorbell_entity_id: NotRequired[str]
     always_on_motion: NotRequired[bool]

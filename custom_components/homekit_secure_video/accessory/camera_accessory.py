@@ -182,6 +182,8 @@ class HomeKitSecureVideoCameraAccessory(Camera):
         stream_address: str,
         data_stream_server: HomeKitSecureVideoDataStreamServer,
         source_profile: HomeKitSecureVideoSourceProfile | None = None,
+        *,
+        live_source_profile: HomeKitSecureVideoSourceProfile | None = None,
     ) -> None:
         """Initialize the accessory for one camera entity."""
         config = cast("HomeKitSecureVideoConfigData", entry.data)
@@ -189,6 +191,9 @@ class HomeKitSecureVideoCameraAccessory(Camera):
 
         self._hass = hass
         self._camera_entity_id = config["camera_entity_id"]
+        self._live_camera_entity_id = config.get(
+            "live_camera_entity_id", self._camera_entity_id
+        )
         self._motion_entity_id = config.get("motion_entity_id")
         self._doorbell_entity_id = config.get("doorbell_entity_id")
         self._always_on_motion = config.get("always_on_motion", False)
@@ -196,6 +201,7 @@ class HomeKitSecureVideoCameraAccessory(Camera):
         self._source_profile: HomeKitSecureVideoSourceProfile = source_profile or dict(
             EMPTY_PROFILE
         )  # type: ignore[assignment]
+        self._live_source_profile = live_source_profile
         self._reencode = options.get("reencode", DEFAULT_REENCODE)
         self._stream_audio = options.get("stream_audio", DEFAULT_STREAM_AUDIO)
         self._stream_sessions: dict[str, HomeKitSecureVideoLiveStreamSession] = {}
@@ -409,11 +415,16 @@ class HomeKitSecureVideoCameraAccessory(Camera):
         await self._recorder.async_stop()
         await super().stop()
 
-    async def async_probe_source(self) -> HomeKitSecureVideoSourceProfile:
-        """Report what the camera actually sends."""
-        stream_source = await camera.async_get_stream_source(
-            self._hass, self._camera_entity_id
-        )
+    @property
+    def _live_profile(self) -> HomeKitSecureVideoSourceProfile:
+        return self._live_source_profile or self._source_profile
+
+    async def async_probe_source(
+        self, *, live: bool = False
+    ) -> HomeKitSecureVideoSourceProfile:
+        """Report what the requested camera source actually sends."""
+        entity_id = self._live_camera_entity_id if live else self._camera_entity_id
+        stream_source = await camera.async_get_stream_source(self._hass, entity_id)
         if not stream_source:
             return dict(EMPTY_PROFILE)  # type: ignore[return-value]
         return await async_probe_source(self._ffmpeg_binary, stream_source)
@@ -422,7 +433,7 @@ class HomeKitSecureVideoCameraAccessory(Camera):
         """Return a JPEG snapshot of the camera at the requested size."""
         image = await camera.async_get_image(
             self._hass,
-            self._camera_entity_id,
+            self._live_camera_entity_id,
             width=image_size.get("image-width"),
             height=image_size.get("image-height"),
         )
@@ -435,10 +446,10 @@ class HomeKitSecureVideoCameraAccessory(Camera):
     ) -> bool:
         """Start pushing the camera stream to the requesting controller."""
         stream_source = await camera.async_get_stream_source(
-            self._hass, self._camera_entity_id
+            self._hass, self._live_camera_entity_id
         )
         if not stream_source:
-            LOGGER.error("Camera %s has no stream source", self._camera_entity_id)
+            LOGGER.error("Camera %s has no stream source", self._live_camera_entity_id)
             return False
 
         session = HomeKitSecureVideoLiveStreamSession(
@@ -447,9 +458,9 @@ class HomeKitSecureVideoCameraAccessory(Camera):
                 input_source=stream_source,
                 request=stream_config,
                 reencode=self._reencode,
-                source_level=self._source_profile.get("video_level"),
+                source_level=self._live_profile.get("video_level"),
                 source_has_audio=self._stream_audio
-                and self._source_profile.get("audio_codec") is not None,
+                and self._live_profile.get("audio_codec") is not None,
             ),
         )
         if not await session.async_start():
@@ -503,16 +514,16 @@ class HomeKitSecureVideoCameraAccessory(Camera):
         # dropping the ones that exceed it: every entry but the Apple Watch one
         # is 30 fps, so filtering on it leaves HomeKit a camera that advertises
         # a thumbnail, or nothing at all.
-        frame_rate = limited_frame_rate(self._source_profile, max_fps)
+        frame_rate = limited_frame_rate(self._live_profile, max_fps)
         resolutions = [
             [width, height, min(fps, frame_rate)]
             for width, height, fps in limited_resolutions(
                 catalogue_for_source(
                     SUPPORTED_RESOLUTIONS,
                     SQUARE_SUPPORTED_RESOLUTIONS,
-                    self._source_profile,
+                    self._live_profile,
                 ),
-                self._source_profile,
+                self._live_profile,
                 max_width,
                 max_height,
                 frame_rate,
@@ -650,13 +661,20 @@ class HomeKitSecureVideoCameraAccessory(Camera):
 
     def _warn_about_unusable_source(self) -> None:
         """Log the ways the camera's own stream cannot be handed to HomeKit."""
-        level = self._source_profile.get("video_level")
-        codec = self._source_profile.get("video_codec")
-        width = self._source_profile.get("width")
-        height = self._source_profile.get("height")
-        largest_width, largest_height, _ = catalogue_for_source(
-            RECORDING_RESOLUTIONS, SQUARE_RECORDING_RESOLUTIONS, self._source_profile
-        )[-1]
+        level = self._live_profile.get("video_level")
+        codec = self._live_profile.get("video_codec")
+        width = self._live_profile.get("width")
+        height = self._live_profile.get("height")
+        separate_live = self._live_camera_entity_id != self._camera_entity_id
+        largest_width, largest_height, _ = max(
+            catalogue_for_source(
+                SUPPORTED_RESOLUTIONS if separate_live else RECORDING_RESOLUTIONS,
+                SQUARE_SUPPORTED_RESOLUTIONS
+                if separate_live
+                else SQUARE_RECORDING_RESOLUTIONS,
+                self._live_profile,
+            )
+        )
         if (
             width is not None
             and height is not None
@@ -667,7 +685,7 @@ class HomeKitSecureVideoCameraAccessory(Camera):
                     "Camera %s sends %dx%d, larger than the %dx%d HomeKit is "
                     "offered; it is scaled down, which costs CPU — pointing this "
                     "entry at a lower-resolution stream of the camera avoids that",
-                    self._camera_entity_id,
+                    self._live_camera_entity_id,
                     width,
                     height,
                     largest_width,
@@ -681,7 +699,7 @@ class HomeKitSecureVideoCameraAccessory(Camera):
                     "offered, and re-encoding is off — HomeKit will get a picture "
                     "it did not ask for. Point this entry at a lower-resolution "
                     "stream of the camera, or turn re-encoding on",
-                    self._camera_entity_id,
+                    self._live_camera_entity_id,
                     width,
                     height,
                     largest_width,
@@ -691,7 +709,7 @@ class HomeKitSecureVideoCameraAccessory(Camera):
             if self._reencode:
                 LOGGER.info(
                     "Camera %s sends %s; it is re-encoded to the H.264 HomeKit accepts",
-                    self._camera_entity_id,
+                    self._live_camera_entity_id,
                     codec,
                 )
             else:
@@ -699,7 +717,7 @@ class HomeKitSecureVideoCameraAccessory(Camera):
                     "Camera %s sends %s and re-encoding is off — HomeKit only "
                     "plays H.264, so live video will not show. Switch the camera "
                     "to H.264, or turn re-encoding on",
-                    self._camera_entity_id,
+                    self._live_camera_entity_id,
                     codec,
                 )
         if level is not None and level > MAX_HOMEKIT_H264_LEVEL:
@@ -711,7 +729,7 @@ class HomeKitSecureVideoCameraAccessory(Camera):
             LOGGER.info(
                 "Camera %s sends H.264 level %.1f, above the %.1f HomeKit accepts; "
                 "it is %s",
-                self._camera_entity_id,
+                self._live_camera_entity_id,
                 level / 10,
                 MAX_HOMEKIT_H264_LEVEL / 10,
                 handling,
@@ -956,12 +974,12 @@ class HomeKitSecureVideoCameraAccessory(Camera):
         the option is honoured only while the camera already sends exactly
         that.
         """
-        if self._reencode:
+        if self._reencode and self._live_camera_entity_id == self._camera_entity_id:
             return True
         if source_matches_configuration(self._source_profile, configuration):
             return False
         LOGGER.info(
-            "Re-encoding the recording of %s despite the option: the camera "
+            "Re-encoding the recording of %s: the camera "
             "sends %sx%s at %s fps and HomeKit negotiated %sx%s at %s fps",
             self._camera_entity_id,
             self._source_profile.get("width"),

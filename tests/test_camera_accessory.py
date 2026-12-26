@@ -1199,6 +1199,7 @@ async def test_the_camera_mode_follows_what_homekit_selected(accessory):
 
     _write_camera_active(accessory, 0)
     assert accessory.homekit_camera_mode == "off"
+    await accessory.stop()
 
 
 async def test_the_recorder_reuses_the_probed_audio_track(hass, accessory):
@@ -1493,3 +1494,85 @@ async def test_restoring_a_switched_off_camera_mirrors_it_on_the_sensor(accessor
     assert accessory.homekit_camera_mode == "off"
     motion = accessory.get_service("MotionSensor")
     assert motion.get_characteristic("StatusActive").value is False
+
+
+async def test_separate_sources_use_their_own_profiles_and_ffmpeg_inputs(
+    hass, hap_driver, config_entry, data_stream_server
+):
+    live_entity = "camera.live"
+    hass.config_entries.async_update_entry(
+        config_entry,
+        data={**config_entry.data, "live_camera_entity_id": live_entity},
+        options={"max_width": 2560, "max_height": 1440, "reencode": False},
+    )
+    recording_profile = {
+        **_PROBED_WITH_AUDIO,
+        "video_level": 31,
+        "width": 720,
+        "height": 576,
+        "frame_rate": 12,
+    }
+    live_profile = {
+        **EMPTY_SOURCE,
+        "video_codec": "h264",
+        "video_level": 50,
+        "width": 2560,
+        "height": 1440,
+        "frame_rate": 25,
+    }
+    with patch(f"{MODULE}.get_ffmpeg_manager") as ffmpeg_manager:
+        ffmpeg_manager.return_value.binary = "ffmpeg"
+        accessory = HomeKitSecureVideoCameraAccessory(
+            hap_driver,
+            hass,
+            config_entry,
+            "127.0.0.1",
+            data_stream_server,
+            recording_profile,
+            live_source_profile=live_profile,
+        )
+
+    resolutions = accessory._build_options(config_entry.options, "127.0.0.1")["video"][
+        "resolutions"
+    ]
+    assert [2560, 1440, 25] in resolutions
+    recording_offer = accessory._build_supported_configuration(config_entry.options)
+    assert recording_offer.resolutions == ((1280, 720, 15),)
+    assert accessory.recording_state["source_profile"] == recording_profile
+
+    recorder = _mock_recorder(accessory)
+    session = MagicMock(async_start=AsyncMock(return_value=True))
+    image = MagicMock(content=b"live snapshot")
+    with (
+        patch(
+            f"{MODULE}.camera.async_get_stream_source",
+            AsyncMock(side_effect=["rtsp://camera/live", "rtsp://camera/recording"]),
+        ) as get_source,
+        patch(
+            f"{MODULE}.HomeKitSecureVideoLiveStreamSession", return_value=session
+        ) as live_session,
+        patch(
+            f"{MODULE}.camera.async_get_image", AsyncMock(return_value=image)
+        ) as get_image,
+    ):
+        assert await accessory.start_stream(_session_info(), STREAM_REQUEST)
+        assert await accessory.async_get_snapshot({}) == b"live snapshot"
+        get_image.assert_awaited_once_with(hass, live_entity, width=None, height=None)
+        _enable_recording(accessory)
+        _write_recording_audio(accessory, 1)
+        await hass.async_block_till_done()
+
+    assert [call.args[1] for call in get_source.await_args_list] == [
+        live_entity,
+        CAMERA_ENTITY_ID,
+    ]
+    live_command = live_session.call_args.args[1]
+    assert live_command.input_source == "rtsp://camera/live"
+    assert live_command.reencode is False
+    assert live_command.source_level == 50
+    assert live_command.source_has_audio is False
+    recording_command = recorder.async_start.await_args.args[0]
+    assert recording_command.input_source == "rtsp://camera/recording"
+    assert recording_command.reencode is True
+    assert recording_command.source_level == 31
+    assert recording_command.source_has_audio is True

@@ -6,6 +6,7 @@
         "description": "Escolha a câmera que será publicada no HomeKit. Cada entrada publica uma câmera como um acessório HomeKit próprio, com seu próprio código de pareamento.",
         "data": {
           "camera_entity_id": "Câmera",
+          "live_camera_entity_id": "Câmera para visualização ao vivo (opcional)",
           "motion_entity_id": "Sensor de movimento",
           "doorbell_entity_id": "Sensor da campainha",
           "reencode": "Recodificar vídeo",
@@ -13,9 +14,10 @@
         },
         "data_description": {
           "camera_entity_id": "Só é possível publicar câmeras capazes de fornecer um stream.",
+          "live_camera_entity_id": "Selecione uma segunda entidade para a visualização ao vivo e as capturas de imagem. O campo Câmera acima fornece o fluxo de gravação.",
           "motion_entity_id": "O movimento desse sensor é informado ao HomeKit e dispara as gravações.",
           "doorbell_entity_id": "Cada vez que esse sensor liga, um toque de campainha é informado ao HomeKit.",
-          "reencode": "Deixe ligado, a menos que a câmera já envie H.264 em nível 4.0 ou menor e resolução de 1080p ou menos — o stream secundário da câmera costuma atender. Pode ser alterado depois reconfigurando a entrada.",
+          "reencode": "Deixe ligado, a menos que a câmera já envie H.264 em nível 4.0 ou menor e resolução de 1080p ou menos — o stream secundário da câmera costuma atender. Pode ser alterado depois reconfigurando a entrada. Com uma câmera separada para visualização ao vivo, esta opção se aplica à visualização ao vivo. As gravações são copiadas quando o fluxo de gravação corresponde ao solicitado pelo HomeKit e recodificadas quando necessário.",
           "always_on_motion": "Grava continuamente: o HomeKit é informado de que o movimento nunca cessa e abre uma gravação atrás da outra. Ignora o sensor de movimento acima e consome bem mais armazenamento no iCloud."
         }
       },
@@ -24,6 +26,7 @@
         "description": "Altere a câmera, o gatilho de movimento e os limites de transmissão desta entrada. O pareamento continua válido, então o acessório não precisa ser adicionado de novo no app Casa.",
         "data": {
           "camera_entity_id": "Câmera",
+          "live_camera_entity_id": "Câmera para visualização ao vivo (opcional)",
           "motion_entity_id": "Sensor de movimento",
           "doorbell_entity_id": "Sensor da campainha",
           "always_on_motion": "Sempre reportar movimento",
@@ -35,10 +38,11 @@
         },
         "data_description": {
           "camera_entity_id": "Só é possível publicar câmeras capazes de fornecer um stream.",
+          "live_camera_entity_id": "Selecione uma segunda entidade para a visualização ao vivo e as capturas de imagem. O campo Câmera acima fornece o fluxo de gravação.",
           "motion_entity_id": "O movimento desse sensor é informado ao HomeKit e dispara as gravações.",
           "doorbell_entity_id": "Cada vez que esse sensor liga, um toque de campainha é informado ao HomeKit.",
           "always_on_motion": "Grava continuamente: o HomeKit é informado de que o movimento nunca cessa e abre uma gravação atrás da outra. Ignora o sensor de movimento acima e consome bem mais armazenamento no iCloud.",
-          "reencode": "Ligado, o vídeo é recodificado exatamente para o que o HomeKit negocia — a opção confiável, e a que faz funcionar câmeras cujo stream o HomeKit não aceita. Custa cerca de um núcleo por câmera 1080p. Desligado, o stream da câmera é repassado como está, apenas corrigindo o nível H.264 acima do aceito; quase não custa CPU — medido em um décimo de núcleo com duas câmeras — mas exige que a câmera já envie uma resolução que o HomeKit tenha recebido na oferta.",
+          "reencode": "Ligado, o vídeo é recodificado exatamente para o que o HomeKit negocia — a opção confiável, e a que faz funcionar câmeras cujo stream o HomeKit não aceita. Custa cerca de um núcleo por câmera 1080p. Desligado, o stream da câmera é repassado como está, apenas corrigindo o nível H.264 acima do aceito; quase não custa CPU — medido em um décimo de núcleo com duas câmeras — mas exige que a câmera já envie uma resolução que o HomeKit tenha recebido na oferta. Com uma câmera separada para visualização ao vivo, esta opção se aplica à visualização ao vivo. As gravações são copiadas quando o fluxo de gravação corresponde ao solicitado pelo HomeKit e recodificadas quando necessário.",
           "stream_audio": "Envia o áudio da própria câmera ao HomeKit em Opus, junto com o vídeo. Não tem efeito quando a câmera não envia áudio."
         }
       }

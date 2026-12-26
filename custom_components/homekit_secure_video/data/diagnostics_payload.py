@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, TypedDict
+from typing import TYPE_CHECKING, NotRequired, TypedDict
 
 if TYPE_CHECKING:
     from .accessory_status import HomeKitSecureVideoAccessoryStatus
@@ -19,4 +19,5 @@ class HomeKitSecureVideoDiagnosticsPayload(TypedDict):
     services: list[str]
     data_stream_port: int | None
     camera_source: HomeKitSecureVideoSourceProfile
+    live_camera_source: NotRequired[HomeKitSecureVideoSourceProfile]
     recording: HomeKitSecureVideoRecordingDiagnostics
