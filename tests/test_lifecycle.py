@@ -220,6 +220,21 @@ async def test_nothing_outlives_home_assistant(hass, installation):
     assert mode.state == "stream_and_record"
 
 
+async def test_an_unload_collects_every_process_that_ignores_it(installation):
+    installation.ffmpeg.behave("stubborn")
+    await installation.publish()
+    _start_recording(installation)
+    for _ in range(3):
+        await _watch(installation)
+    await eventually(lambda: len(installation.ffmpeg.running) == 4)
+    await asyncio.sleep(0.5)
+
+    await installation.unload()
+
+    assert installation.ffmpeg.running == []
+    assert installation.listening == []
+
+
 async def _stop_home_assistant(hass):
     """Stop it the way it stops, and return how long the integrations took."""
     started = asyncio.get_running_loop().time()

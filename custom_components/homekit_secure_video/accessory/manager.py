@@ -11,7 +11,7 @@ from homeassistant.exceptions import ConfigEntryNotReady, HomeAssistantError
 
 from ..const import DOMAIN, LOGGER
 from ..datastream import HomeKitSecureVideoDataStreamServer
-from ..ffmpeg import describe_error
+from ..ffmpeg import PROCESS_END_SECONDS, describe_error
 from ..issues import (
     async_clear_issues,
     async_review_camera_source,
@@ -43,6 +43,10 @@ if TYPE_CHECKING:
         HomeKitSecureVideoRecordingDiagnostics,
     )
 
+# The accessory ends its processes in at most two steps that wait for one each:
+# the attempt it calls off, and the recorder. The limit has to be longer, or it
+# would interrupt the very cleanup it waits for.
+ACCESSORY_STOP_SECONDS: Final = 3 * PROCESS_END_SECONDS
 STOP_SECONDS: Final = 10
 
 
@@ -52,11 +56,13 @@ def _close_hap_server(driver: HomeKitSecureVideoAccessoryDriver) -> None:
         driver.http_server.async_stop()
 
 
-async def _bounded(what: str, step: Coroutine[None, None, None]) -> bool:
+async def _bounded(
+    what: str, step: Coroutine[None, None, None], limit: float = STOP_SECONDS
+) -> bool:
     """Await one shutdown step, giving up rather than hanging the unload."""
     LOGGER.debug("Stopping the %s", what)
     try:
-        async with asyncio.timeout(STOP_SECONDS):
+        async with asyncio.timeout(limit):
             await step
     except TimeoutError:
         LOGGER.warning("Timed out stopping the %s; carrying on", what)
@@ -329,7 +335,8 @@ class HomeKitSecureVideoAccessoryManager:
 
         Every step is bounded: an unload that hangs leaves the config entry
         stuck in "unloading" forever, and from there only a Home Assistant
-        restart brings the camera back.
+        restart brings the camera back. The accessory goes before the driver,
+        which would only get to it after the mDNS record is withdrawn.
         """
         driver = self._driver
         accessory = self._accessory
@@ -340,8 +347,8 @@ class HomeKitSecureVideoAccessoryManager:
         self._driver_started = False
 
         await _bounded("data stream server", self._data_stream_server.async_stop())
-        if accessory is not None and not driver_started:
-            await _bounded("accessory", accessory.stop())
+        if accessory is not None:
+            await _bounded("accessory", accessory.stop(), ACCESSORY_STOP_SECONDS)
         if driver is not None and (
             # pyhap's own stop assumes a driver that started: it unregisters an
             # mDNS service that was never registered and cancels a cleanup

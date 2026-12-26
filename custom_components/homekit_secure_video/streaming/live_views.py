@@ -91,8 +91,7 @@ class HomeKitSecureVideoLiveViews:
         await asyncio.gather(*map(self._async_call_off, tuple(self._openings)))
         views = tuple(self._views.values())
         self._views.clear()
-        for view in views:
-            await view.async_stop()
+        await asyncio.gather(*(view.async_stop() for view in views))
 
     async def _async_call_off(self, session_id: str) -> None:
         """

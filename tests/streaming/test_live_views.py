@@ -257,6 +257,23 @@ async def test_stopping_ends_every_view_and_refuses_new_ones(views, source):
     assert not await views.async_open(_session(), REQUEST)
 
 
+async def test_views_that_ignore_the_request_take_as_long_as_one(views):
+    processes = [FakeProcess(ignores=("terminate",)) for _ in range(8)]
+    with patch(SPAWN, AsyncMock(side_effect=processes)):
+        for _ in processes:
+            await views.async_open(_session(), REQUEST)
+
+    started = asyncio.get_running_loop().time()
+    with patch(
+        "custom_components.homekit_secure_video.ffmpeg.process_end.TERMINATE_SECONDS",
+        0.1,
+    ):
+        await views.async_stop()
+
+    assert asyncio.get_running_loop().time() - started < 0.4
+    assert {process.returncode for process in processes} == {-9}
+
+
 @pytest.mark.parametrize(
     ("options", "argument", "expected"),
     [
