@@ -154,6 +154,9 @@ class HomeKitSecureVideoCameraAccessory(Camera):
         self.recording.restore(state)
         self._mirror_camera_active()
 
+    def setup_message(self) -> None:
+        """Keep HAP-python from printing the pairing code to the output."""
+
     async def run(self) -> None:
         """Start reporting motion and doorbell events from linked entities."""
         if self._motion is not None:
