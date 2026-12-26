@@ -2,9 +2,11 @@ from unittest.mock import AsyncMock, patch
 
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import issue_registry
 
 from custom_components.homekit_secure_video import async_remove_config_entry_device
 from custom_components.homekit_secure_video.const import DOMAIN
+from custom_components.homekit_secure_video.issues import async_review_recorder_health
 from custom_components.homekit_secure_video.storage import pairing_file
 
 
@@ -124,3 +126,16 @@ async def test_remove_entry_forgets_the_recording_state(
     await hass.async_block_till_done()
 
     assert key not in hass_storage
+
+
+async def test_removing_an_entry_leaves_no_issue(hass, setup_integration):
+    entry_id = setup_integration.entry_id
+    async_review_recorder_health(hass, setup_integration, failing=True)
+
+    await hass.config_entries.async_unload(entry_id)
+    async_review_recorder_health(hass, setup_integration, failing=True)
+    await hass.config_entries.async_remove(entry_id)
+
+    assert not issue_registry.async_get(hass).async_get_issue(
+        DOMAIN, f"{entry_id}_recorder_unavailable"
+    )

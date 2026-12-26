@@ -10,6 +10,7 @@ from .accessory import HomeKitSecureVideoAccessoryManager
 from .const import DOMAIN
 from .coordinators import HomeKitSecureVideoDataUpdateCoordinator
 from .ffmpeg import describe_error
+from .issues import async_clear_issues
 from .migrations import async_pin_pairing_identity
 from .models import HomeKitSecureVideoData
 from .notifications import HomeKitSecureVideoPairingNotification
@@ -113,9 +114,10 @@ async def async_remove_entry(
     hass: HomeAssistant,
     entry: HomeKitSecureVideoConfigEntry,
 ) -> None:
-    """Delete the pairing and the recording state of a removed entry."""
+    """Delete the pairing, the recording state and the issues of a removed entry."""
     await async_remove_pairing_file(hass, entry.entry_id)
     await HomeKitSecureVideoRecordingStateStore(hass, entry.entry_id).async_remove()
+    async_clear_issues(hass, entry.entry_id)
 
 
 async def async_remove_config_entry_device(
