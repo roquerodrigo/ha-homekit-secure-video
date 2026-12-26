@@ -56,9 +56,14 @@ def state_file(hass_config_dir):
     return Path(hass_config_dir, ".storage", f"homekit_secure_video.{ENTRY_ID}.state")
 
 
-def _description(driver):
+async def _description(driver):
     """Return what a controller reads, without the version of the integration."""
-    accessory = Controller(driver).accessory
+    if hasattr(driver, "async_get_accessories"):
+        # HAP-python 6 asks the delegates, as it does for a controller.
+        description = await driver.async_get_accessories()
+    else:
+        description = driver.get_accessories()
+    [accessory] = json.loads(json.dumps(description))["accessories"]
     [firmware] = [
         characteristic
         for service in accessory["services"]
@@ -74,7 +79,7 @@ async def test_the_published_accessory(installation, scenario):
     await installation.publish(scenario)
 
     [driver] = installation.drivers
-    assert _description(driver) == PUBLISHED[scenario]["accessory"]
+    assert await _description(driver) == PUBLISHED[scenario]["accessory"]
     assert driver.state.accessories_hash == PUBLISHED[scenario]["hash"]
 
 
@@ -154,7 +159,7 @@ async def test_entries_of_earlier_versions_migrate(installation, version):
     assert entry.data["pairing_code"] != "123-45-678"
     [driver] = installation.drivers
     assert driver.state.pincode.decode() == entry.data["pairing_code"]
-    assert _description(driver) == PUBLISHED["motion_and_doorbell"]["accessory"]
+    assert await _description(driver) == PUBLISHED["motion_and_doorbell"]["accessory"]
 
 
 async def test_the_entities_and_the_device(hass, installation):

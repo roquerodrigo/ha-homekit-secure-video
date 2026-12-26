@@ -16,6 +16,9 @@ from custom_components.homekit_secure_video.datastream.exceptions import (
     HomeKitSecureVideoDataStreamError,
 )
 
+from ...builders import read, write
+
+SETUP = "Setup Data Stream Transport"
 CLIENT_PEER = ("192.168.1.10", 55123)
 SHARED_KEY = bytes(range(32))
 CONTROLLER_SALT = bytes(range(32, 64))
@@ -79,14 +82,11 @@ def test_setup_write_derives_the_keys_from_the_session_of_the_controller(
 
 
 def test_readable_value_hides_the_accessory_key_salt(transport_service):
-    characteristic = transport_service.service.get_characteristic(
-        "Setup Data Stream Transport"
-    )
-
-    answer = characteristic.client_update_value(_setup_request(), CLIENT_PEER)
+    answer = write(transport_service.service, SETUP, _setup_request(), CLIENT_PEER)
 
     assert b"\x03" in tlv.decode(answer, from_base64=True)
-    assert b"\x03" not in tlv.decode(characteristic.value, from_base64=True)
+    left_behind = read(transport_service.service, SETUP)
+    assert b"\x03" not in tlv.decode(left_behind, from_base64=True)
 
 
 def test_setup_write_rejects_an_unknown_command(transport_service):

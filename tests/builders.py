@@ -2,8 +2,10 @@
 
 import asyncio
 import struct
+from types import SimpleNamespace
 from unittest.mock import MagicMock
 
+import pytest
 from pyhap import tlv
 from pyhap.util import to_base64_str
 
@@ -82,13 +84,34 @@ def selected_tlv(
     return to_base64_str(tlv.encode(b"\x01", recording, b"\x02", video, b"\x03", audio))
 
 
-def write(service, name, value):
+def write(service, name, value, connection=None):
     """Write a characteristic the way a paired controller would."""
     characteristic = service.get_characteristic(name)
     # A live accessory is the broker that fans notifications out; a service built
     # on its own has none, so one is stood in for.
     characteristic.broker = MagicMock()
-    characteristic.client_update_value(value)
+    if not hasattr(characteristic, "dispatch_set"):
+        return characteristic.client_update_value(value, connection)
+    # HAP-python 6 stores the value, and awaits the delegate from its driver.
+    characteristic.value = characteristic.to_valid_value(value)
+    context = SimpleNamespace(characteristic=characteristic, connection=connection)
+    return finish(characteristic.delegate.on_set(characteristic.value, context))
+
+
+def read(service, name):
+    """Read a characteristic the way a paired controller would."""
+    characteristic = service.get_characteristic(name)
+    if not hasattr(characteristic, "dispatch_get"):
+        return characteristic.get_value()
+    context = SimpleNamespace(characteristic=characteristic, connection=None)
+    return finish(characteristic.delegate.on_get(context))
+
+
+def finish(answer):
+    """Return the answer of a delegate, none of which waits for anything."""
+    with pytest.raises(StopIteration) as finished:
+        answer.send(None)
+    return finished.value.value
 
 
 def create_task(coroutine, _name):

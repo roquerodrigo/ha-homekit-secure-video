@@ -16,7 +16,7 @@ class HomeKitSecureVideoHapServerProtocol(HAPServerProtocol):
     def connection_made(self, transport: asyncio.BaseTransport) -> None:
         """Accept the connection, and take over its requests."""
         super().connection_made(transport)
-        if self.peername is not None:
-            self.handler = HomeKitSecureVideoHapServerHandler(
-                self.accessory_driver, self.peername
-            )
+        # The handler HAP-python created already knows its connection, in whichever
+        # way its version tells them apart, so it becomes ours instead of being
+        # replaced: ours only overrides a method.
+        self.handler.__class__ = HomeKitSecureVideoHapServerHandler

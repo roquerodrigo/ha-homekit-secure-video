@@ -3,15 +3,16 @@
 from typing import TYPE_CHECKING, Final
 from uuid import UUID
 
-from pyhap.characteristic import Characteristic
 from pyhap.service import Service
 
 from ...const import LOGGER
 from ...recording.configuration import parse_selected_configuration
 from ...recording.exceptions import HomeKitSecureVideoRecordingError
-from .selected_recording_configuration_characteristic import (
-    HomeKitSecureVideoSelectedRecordingConfigurationCharacteristic,
+from ..hap_compatibility import Characteristic
+from .selected_recording_configuration_delegate import (
+    HomeKitSecureVideoSelectedRecordingConfigurationDelegate,
 )
+from .stored_value_delegate import HomeKitSecureVideoStoredValueDelegate
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -120,7 +121,9 @@ class HomeKitSecureVideoRecordingManagementService:
             },
         )
         active.value = 0
-        active.setter_callback = self._handle_active_write
+        active.delegate = HomeKitSecureVideoStoredValueDelegate(
+            self._handle_active_write
+        )
         service.add_characteristic(active)
 
         audio_active = Characteristic(
@@ -133,7 +136,9 @@ class HomeKitSecureVideoRecordingManagementService:
             },
         )
         audio_active.value = 1
-        audio_active.setter_callback = self._handle_audio_active_write
+        audio_active.delegate = HomeKitSecureVideoStoredValueDelegate(
+            self._handle_audio_active_write
+        )
         service.add_characteristic(audio_active)
 
         for display_name, type_id, value in (
@@ -159,14 +164,16 @@ class HomeKitSecureVideoRecordingManagementService:
             characteristic.value = value
             service.add_characteristic(characteristic)
 
-        selected = HomeKitSecureVideoSelectedRecordingConfigurationCharacteristic(
+        selected = Characteristic(
             SELECTED_CAMERA_RECORDING_CONFIGURATION,
             SELECTED_CONFIGURATION_UUID,
             {"Format": "tlv8", "Permissions": ["pr", "pw", "ev"]},
-            self._read_selected_configuration,
         )
         selected.value = ""
-        selected.setter_callback = self._handle_selected_configuration_write
+        selected.delegate = HomeKitSecureVideoSelectedRecordingConfigurationDelegate(
+            self._read_selected_configuration,
+            self._handle_selected_configuration_write,
+        )
         service.add_characteristic(selected)
 
         return service

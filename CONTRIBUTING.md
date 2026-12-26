@@ -32,6 +32,7 @@ uv run ruff format .                                  # format
 uv run ruff check . --fix                             # lint
 uv run mypy                                           # type-check
 uv run pytest                                         # tests, coverage must stay at 90 % or more
+uv run --with 'HAP-python[QRCode]==6.0.1' pytest        # the same tests on the library of Home Assistant 2027.1
 ```
 
 `scripts/lint` runs the same four checks without changing any file (`ruff format --check` and `ruff check` without `--fix`).

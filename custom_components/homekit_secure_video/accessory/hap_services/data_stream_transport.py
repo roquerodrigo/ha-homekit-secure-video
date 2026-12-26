@@ -6,7 +6,6 @@ from typing import TYPE_CHECKING, Final
 from uuid import UUID
 
 from pyhap import tlv
-from pyhap.characteristic import Characteristic
 from pyhap.service import Service
 from pyhap.util import to_base64_str
 
@@ -14,20 +13,21 @@ from ...const import LOGGER
 from ...datastream.constants import KEY_SALT_LENGTH, PROTOCOL_VERSION
 from ...datastream.exceptions import HomeKitSecureVideoDataStreamError
 from ...datastream.sessions import derive_session_keys
-from .setup_data_stream_transport_characteristic import (
-    HomeKitSecureVideoSetupDataStreamTransportCharacteristic,
+from ..hap_compatibility import Characteristic
+from .setup_data_stream_transport_delegate import (
+    HomeKitSecureVideoSetupDataStreamTransportDelegate,
 )
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
+    from pyhap.connection import HAPConnectionHandle
+
     from ...datastream import HomeKitSecureVideoDataStreamServer
 
-# Turns the address of a controller, a salt and an info string into a key of the
-# HAP session of that controller, or None when it has none.
-type SessionKeyDerivation = Callable[
-    [tuple[str, int] | None, bytes, bytes], bytes | None
-]
+# Turns the connection of a controller, a salt and an info string into a key of
+# its HAP session, or None when it has none.
+type SessionKeyDerivation = Callable[[HAPConnectionHandle, bytes, bytes], bytes | None]
 
 SERVICE_UUID: Final = UUID("00000129-0000-1000-8000-0026BB765291")
 SETUP_TRANSPORT_UUID: Final = UUID("00000131-0000-1000-8000-0026BB765291")
@@ -72,7 +72,7 @@ class HomeKitSecureVideoDataStreamTransportService:
         self.service = self._build_service()
 
     def handle_setup_write(
-        self, value: str, client_address: tuple[str, int] | None
+        self, value: str, connection: HAPConnectionHandle
     ) -> tuple[str, str]:
         """
         Prepare a session for the writing controller and answer its parameters.
@@ -85,13 +85,11 @@ class HomeKitSecureVideoDataStreamTransportService:
         self._verify_request(request)
 
         keys = derive_session_keys(
-            functools.partial(self._derive_key, client_address),
+            functools.partial(self._derive_key, connection),
             request[TAG_CONTROLLER_KEY_SALT],
         )
         if keys is None:
-            message = (
-                f"Failed to set up a data stream: no HAP session for {client_address}"
-            )
+            message = f"Failed to set up a data stream: no HAP session for {connection}"
             raise HomeKitSecureVideoDataStreamError(message)
         port = self._data_stream_server.prepare_session(keys)
 
@@ -103,7 +101,7 @@ class HomeKitSecureVideoDataStreamTransportService:
             session_parameters,
         )
         LOGGER.debug(
-            "Prepared a data stream session for %s on port %s", client_address, port
+            "Prepared a data stream session for %s on port %s", connection, port
         )
 
         answer = to_base64_str(
@@ -132,14 +130,16 @@ class HomeKitSecureVideoDataStreamTransportService:
     def _build_service(self) -> Service:
         """Build the service with its three characteristics."""
         service = Service(SERVICE_UUID, "DataStreamTransportManagement")
-        service.add_characteristic(
-            HomeKitSecureVideoSetupDataStreamTransportCharacteristic(
-                "Setup Data Stream Transport",
-                SETUP_TRANSPORT_UUID,
-                {"Format": "tlv8", "Permissions": ["pr", "pw", "wr"]},
-                self.handle_setup_write,
-            )
+        setup = _characteristic(
+            "Setup Data Stream Transport",
+            SETUP_TRANSPORT_UUID,
+            {"Format": "tlv8", "Permissions": ["pr", "pw", "wr"]},
+            "",
         )
+        setup.delegate = HomeKitSecureVideoSetupDataStreamTransportDelegate(
+            self.handle_setup_write
+        )
+        service.add_characteristic(setup)
         service.add_characteristic(
             _characteristic(
                 "Supported Data Stream Transport Configuration",
@@ -173,7 +173,7 @@ def _characteristic(
     properties: dict[str, str | list[str]],
     value: str,
 ) -> Characteristic:
-    """Build a read-only characteristic carrying a fixed value."""
+    """Build a characteristic carrying a value."""
     characteristic = Characteristic(display_name, type_id, properties)
     characteristic.value = value
     return characteristic
