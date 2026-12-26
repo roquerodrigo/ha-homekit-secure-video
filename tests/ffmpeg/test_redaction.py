@@ -17,6 +17,7 @@ CASES = [
     ("http://cam?token=abc123", "http://cam/***"),
     ("rtsp://192.0.2.10:554", "rtsp://192.0.2.10:554"),
     ("Opening 'rtsp://a:b@cam/live' failed", "Opening 'rtsp://***@cam/***' failed"),
+    ("-srtp_out_suite AES -srtp_out_params c2VjcmV0 -f", None),
     ("nothing to hide", "nothing to hide"),
     ("", ""),
 ]
@@ -24,6 +25,8 @@ CASES = [
 
 @pytest.mark.parametrize(("text", "expected"), CASES, ids=lambda case: str(case)[:40])
 def test_only_the_scheme_and_the_host_of_an_address_are_left(text, expected):
+    if expected is None:
+        expected = "-srtp_out_suite AES -srtp_out_params *** -f"
     assert redact(text) == expected
 
 
