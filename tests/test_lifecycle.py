@@ -8,13 +8,14 @@ from homeassistant.config_entries import ConfigEntryState
 from homeassistant.exceptions import HomeAssistantError
 
 from .controller import Controller
-from .installation import SOURCE, eventually
+from .installation import ENTRY_ID, SOURCE, eventually
 from .test_compatibility import SELECTED_CONFIGURATION
 
 RESTART_DELAY = (
     "custom_components.homekit_secure_video.recording.encoding.recorder_supervisor"
     ".RESTART_DELAY_SECONDS"
 )
+RESET_PAIRING = "button.porch_reset_pairing"
 
 
 def _start_recording(installation):
@@ -45,6 +46,12 @@ def _hold(installation):
 
     installation.stream_source.side_effect = resolve
     return answer
+
+
+async def _press_reset(hass):
+    await hass.services.async_call(
+        "button", "press", {"entity_id": RESET_PAIRING}, blocking=True
+    )
 
 
 async def _watch(installation):
@@ -137,6 +144,46 @@ async def test_a_probe_that_is_cancelled_leaves_nothing(hass, installation):
     await asyncio.gather(probe, return_exceptions=True)
 
     assert installation.ffmpeg.probes_running == []
+
+
+async def test_two_resets_at_once_publish_one_accessory(installation):
+    entry = await installation.publish()
+    manager = entry.runtime_data.accessory_manager
+
+    await asyncio.gather(manager.async_reset_pairing(), manager.async_reset_pairing())
+
+    assert len(installation.listening) == 1
+    assert installation.announced == 1
+
+
+async def test_a_reload_during_a_reset_publishes_one_accessory(hass, installation):
+    await installation.publish()
+    calls = installation.stream_source.await_count
+    answer = _hold(installation)
+    press = asyncio.create_task(_press_reset(hass))
+    await eventually(lambda: installation.stream_source.await_count > calls)
+
+    reload = asyncio.create_task(hass.config_entries.async_reload(ENTRY_ID))
+    await asyncio.sleep(0.1)
+    answer.set()
+    await asyncio.gather(press, reload, return_exceptions=True)
+    await hass.async_block_till_done()
+
+    assert len(installation.listening) == 1
+    assert installation.announced == 1
+
+
+async def test_a_reset_during_an_unload_publishes_nothing(hass, installation):
+    entry = await installation.publish()
+    manager = entry.runtime_data.accessory_manager
+
+    unload = asyncio.create_task(hass.config_entries.async_unload(ENTRY_ID))
+    await asyncio.sleep(0)
+    reset = asyncio.create_task(manager.async_reset_pairing())
+    await asyncio.gather(unload, reset, return_exceptions=True)
+
+    assert installation.listening == []
+    assert installation.announced == 0
 
 
 async def test_a_failure_after_publishing_withdraws_the_accessory(hass, installation):

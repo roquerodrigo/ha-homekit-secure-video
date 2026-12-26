@@ -325,3 +325,46 @@ async def test_a_reset_that_cannot_republish_hands_over_to_a_reload(
 
     assert refusal.value.translation_key == "reset_pairing_failed"
     reload.assert_called_once_with(config_entry.entry_id)
+
+
+async def test_an_entry_that_is_gone_cannot_be_reset(
+    hass, config_entry, manager, mock_accessory_driver
+):
+    await hass.config_entries.async_unload(config_entry.entry_id)
+
+    with pytest.raises(HomeAssistantError) as refusal:
+        await manager.async_reset_pairing()
+
+    assert refusal.value.translation_key == "entry_not_loaded"
+    assert mock_accessory_driver.async_start.await_count == 1
+
+
+async def test_a_released_manager_never_publishes_for_the_next_one(
+    manager, config_entry, mock_accessory_driver
+):
+    """A press may still wait for the lock after the entry was reloaded."""
+    await manager.async_stop()
+    assert config_entry.state is ConfigEntryState.LOADED
+
+    with pytest.raises(HomeAssistantError):
+        await manager.async_reset_pairing()
+
+    assert mock_accessory_driver.async_start.await_count == 1
+
+
+async def test_a_reset_does_not_publish_for_an_entry_that_is_being_unloaded(
+    manager, mock_accessory_driver
+):
+    stopping = []
+
+    async def unload_starts():
+        stopping.append(asyncio.create_task(manager.async_stop()))
+        await asyncio.sleep(0)
+
+    mock_accessory_driver.async_stop.side_effect = unload_starts
+
+    await manager.async_reset_pairing()
+    await asyncio.gather(*stopping)
+
+    assert mock_accessory_driver.async_start.await_count == 1
+    assert manager.status == EMPTY
