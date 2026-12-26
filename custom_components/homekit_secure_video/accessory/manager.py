@@ -6,10 +6,12 @@ from typing import TYPE_CHECKING, Final, cast
 from homeassistant.components.ffmpeg import get_ffmpeg_manager
 from homeassistant.components.network import async_get_source_ip
 from homeassistant.components.zeroconf import async_get_async_zeroconf
+from homeassistant.config_entries import ConfigEntryState
 from homeassistant.exceptions import ConfigEntryNotReady, HomeAssistantError
 
 from ..const import DOMAIN, LOGGER
 from ..datastream import HomeKitSecureVideoDataStreamServer
+from ..ffmpeg import describe_error
 from ..issues import (
     async_clear_issues,
     async_review_camera_source,
@@ -66,7 +68,12 @@ async def _bounded(what: str, step: Coroutine[None, None, None]) -> bool:
 
 
 class HomeKitSecureVideoAccessoryManager:
-    """Lifecycle of the HomeKit accessory published for one config entry."""
+    """
+    Lifecycle of the HomeKit accessory published for one config entry.
+
+    One lock covers publishing, withdrawing and resetting the pairing: two
+    accessories of the same entry would share a port and an identity.
+    """
 
     def __init__(
         self,
@@ -78,6 +85,8 @@ class HomeKitSecureVideoAccessoryManager:
         self._hass = hass
         self._entry = entry
         self._version = version
+        self._lock = asyncio.Lock()
+        self._released = False
         self._driver: HomeKitSecureVideoAccessoryDriver | None = None
         self._driver_started = False
         self._accessory: HomeKitSecureVideoCameraAccessory | None = None
@@ -144,7 +153,8 @@ class HomeKitSecureVideoAccessoryManager:
 
     async def async_start(self) -> None:
         """Publish the accessory and start advertising it over mDNS."""
-        await self._async_publish()
+        async with self._lock:
+            await self._async_publish()
 
     async def async_stop(self) -> None:
         """
@@ -153,7 +163,9 @@ class HomeKitSecureVideoAccessoryManager:
         The listeners are told too, so the entities never keep showing a published
         accessory that is gone.
         """
-        await self._async_withdraw()
+        self._released = True
+        async with self._lock:
+            await self._async_withdraw()
         async_clear_issues(self._hass, self._entry.entry_id)
         self._notify_status_listeners()
 
@@ -166,20 +178,35 @@ class HomeKitSecureVideoAccessoryManager:
         that fails here is handed to Home Assistant's own retry, since the
         entry stays loaded and nothing else would bring the camera back.
         """
-        await self._async_withdraw()
-        async_review_recorder_health(self._hass, self._entry, failing=False)
-        self._notify_status_listeners()
-        await async_remove_pairing_file(self._hass, self._entry.entry_id)
-        await self._recording_state_store.async_remove()
-        try:
-            await self._async_publish()
-        except Exception as exception:
-            self._hass.config_entries.async_schedule_reload(self._entry.entry_id)
-            raise HomeAssistantError(
-                translation_domain=DOMAIN,
-                translation_key="reset_pairing_failed",
-                translation_placeholders={"error": str(exception)},
-            ) from exception
+        async with self._lock:
+            if not self._is_loaded():
+                raise HomeAssistantError(
+                    translation_domain=DOMAIN, translation_key="entry_not_loaded"
+                )
+            await self._async_withdraw()
+            async_review_recorder_health(self._hass, self._entry, failing=False)
+            self._notify_status_listeners()
+            await async_remove_pairing_file(self._hass, self._entry.entry_id)
+            await self._recording_state_store.async_remove()
+            if not self._is_loaded():
+                # The entry is being unloaded, which waits for this to end.
+                return
+            try:
+                await self._async_publish()
+            except Exception as exception:
+                if self._is_loaded():
+                    self._hass.config_entries.async_schedule_reload(
+                        self._entry.entry_id
+                    )
+                raise HomeAssistantError(
+                    translation_domain=DOMAIN,
+                    translation_key="reset_pairing_failed",
+                    translation_placeholders={"error": describe_error(exception)},
+                ) from exception
+
+    def _is_loaded(self) -> bool:
+        """Return whether the entry still wants this accessory."""
+        return not self._released and self._entry.state is ConfigEntryState.LOADED
 
     async def _async_publish(self) -> None:
         """

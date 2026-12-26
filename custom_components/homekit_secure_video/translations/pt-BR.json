@@ -97,6 +97,9 @@
     },
     "reset_pairing_failed": {
       "message": "O pareamento foi redefinido, mas não foi possível publicar o acessório de novo: {error}. O Home Assistant continua tentando."
+    },
+    "entry_not_loaded": {
+      "message": "Não é possível redefinir o pareamento enquanto a câmera não está publicada no HomeKit."
     }
   },
   "issues": {
