@@ -24,7 +24,7 @@ run `uv run ruff format --check .`, `uv run ruff check .` and
 
   | Package | Holds |
   |---|---|
-  | `accessory/` | the published accessory: `manager.py` (publish, withdraw, reset), `camera_accessory.py` (the HAP-python camera), `camera_recording.py`, `driver.py`, `hap_server/`, `hap_services/` and `triggers/` |
+  | `accessory/` | the published accessory: `manager.py` (publish, withdraw, reset), `camera_accessory.py` (the HAP-python camera), `camera_recording.py`, `driver.py`, `hap_server/`, `hap_services/`, `triggers/` and `hap_compatibility/` (what HAP-python 5.2 lacks of 6) |
   | `coordinators/` | the coordinator that hands the status of the accessory to the entities |
   | `datastream/` | HomeKit Data Stream: the connection and the server, `framing/`, `messages/`, `opack/`, `sessions/` and `exceptions/` |
   | `entities/` | the base entity |
@@ -307,7 +307,7 @@ must stay green:
   `connectivity` are how people find the integration in the Marketplace.
 - `requirements` pins a library exactly, except the ones core also uses:
   `HAP-python` has a `>=` floor, and the tests run on the version Home Assistant
-  pins. See "HAP-python" in `CLAUDE.md` before that version changes.
+  pins and on the next one. See "HAP-python" in `CLAUDE.md` before either changes.
 - `hacs.json` at the repo root pins the minimum HA core via the
   `homeassistant` key, always the latest release (see `CLAUDE.md`).
 - Brand assets live under `custom_components/<domain>/brand/` — `icon.png`,

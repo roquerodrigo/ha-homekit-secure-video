@@ -3,8 +3,10 @@
 from typing import TYPE_CHECKING, Final
 from uuid import UUID
 
-from pyhap.characteristic import Characteristic
 from pyhap.service import Service
+
+from ..hap_compatibility import Characteristic
+from .stored_value_delegate import HomeKitSecureVideoStoredValueDelegate
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -74,6 +76,7 @@ class HomeKitSecureVideoCameraOperatingModeService:
     def _build_service(self) -> Service:
         """Build the service with the three characteristics HomeKit requires."""
         service = Service(SERVICE_UUID, "CameraOperatingMode")
+        delegate = HomeKitSecureVideoStoredValueDelegate(self._handle_mode_write)
         for display_name, type_id in (
             (EVENT_SNAPSHOTS_ACTIVE, EVENT_SNAPSHOTS_ACTIVE_UUID),
             (HOMEKIT_CAMERA_ACTIVE, HOMEKIT_CAMERA_ACTIVE_UUID),
@@ -83,7 +86,7 @@ class HomeKitSecureVideoCameraOperatingModeService:
                 display_name, type_id, dict(_ACTIVE_PROPERTIES)
             )
             characteristic.value = 1
-            characteristic.setter_callback = self._handle_mode_write
+            characteristic.delegate = delegate
             service.add_characteristic(characteristic)
 
         # Drives the camera's status light. Working Secure Video cameras

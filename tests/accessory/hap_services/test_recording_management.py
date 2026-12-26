@@ -1,8 +1,10 @@
 from unittest.mock import MagicMock
 
 import pytest
-from pyhap.characteristic import CharacteristicError
 
+from custom_components.homekit_secure_video.accessory.hap_compatibility import (
+    HapStatusError,
+)
 from custom_components.homekit_secure_video.accessory.hap_services import (
     HomeKitSecureVideoRecordingManagementService,
 )
@@ -10,7 +12,7 @@ from custom_components.homekit_secure_video.recording.configuration import (
     HomeKitSecureVideoEncodedOffer,
 )
 
-from ...builders import selected_tlv, write
+from ...builders import read, selected_tlv, write
 
 OFFER = HomeKitSecureVideoEncodedOffer(camera="AQ==", video="Ag==", audio="Aw==")
 SELECTED = "SelectedCameraRecordingConfiguration"
@@ -84,8 +86,8 @@ def test_a_configuration_that_cannot_be_read_leaves_the_camera_working(
 
     assert management.selected_configuration is None
     assert changes == []
-    with pytest.raises(CharacteristicError):
-        management.service.get_characteristic(SELECTED).get_value()
+    with pytest.raises(HapStatusError):
+        read(management.service, SELECTED)
 
 
 def test_rewriting_the_same_configuration_announces_nothing(management, changes):
@@ -103,14 +105,12 @@ def test_rewriting_the_same_configuration_announces_nothing(management, changes)
 
 def test_reading_the_configuration_before_one_is_chosen_fails(management):
     """An empty value with a success status would keep HomeKit from choosing."""
-    characteristic = management.service.get_characteristic(SELECTED)
-
-    with pytest.raises(CharacteristicError):
-        characteristic.get_value()
+    with pytest.raises(HapStatusError):
+        read(management.service, SELECTED)
 
     write(management.service, SELECTED, selected_tlv())
 
-    assert characteristic.get_value() == selected_tlv()
+    assert read(management.service, SELECTED) == selected_tlv()
 
 
 def test_the_accessory_description_never_fails(management):
@@ -135,7 +135,7 @@ def test_restore_takes_back_the_negotiation(management, changes):
     assert management.selected_configuration_value == selected_tlv()
     assert management.is_recording_enabled
     assert not management.is_audio_enabled
-    assert management.service.get_characteristic(SELECTED).get_value() == selected_tlv()
+    assert read(management.service, SELECTED) == selected_tlv()
     assert changes == []
 
 

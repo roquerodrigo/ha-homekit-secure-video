@@ -16,7 +16,7 @@ Each config entry publishes one Home Assistant camera as a standalone HomeKit ac
 
 **Secure Video recording is implemented** end to end: the accessory publishes `CameraRecordingManagement`, `CameraOperatingMode` and `DataStreamTransportManagement`, negotiates a recording configuration, keeps a prebuffer of fragmented MP4, and delivers recordings over the `dataSend` protocol when the motion trigger fires.
 
-Recording can only be exercised against a real Apple home hub (HomePod or Apple TV) with an iCloud+ plan that has a free camera slot; without one the Home app never offers "Stream & Allow Recording". Everything below the hub is covered by tests: `tests/test_recording.py` is a simulated hub that negotiates, connects and records from a real child process, and `tests/test_compatibility.py` holds what a paired controller reads.
+Recording can only be exercised against a real Apple home hub (HomePod or Apple TV) with an iCloud+ plan that has a free camera slot; without one the Home app never offers "Stream & Allow Recording". Everything below the hub is covered by tests: `tests/test_recording.py` is a simulated hub that verifies its pairing, negotiates, connects and records from a real child process, `tests/test_wire.py` is everything else a controller does over that connection, and `tests/test_compatibility.py` holds what a paired controller reads.
 
 Protocol references worth keeping at hand: `homebridge/HAP-NodeJS` (`src/lib/datastream/`, `src/lib/camera/RecordingManagement.ts`), `bauer-andreas/secure-video-specification`, and `koush/scrypted` (`plugins/homekit/src/types/camera/camera-recording.ts`).
 
@@ -36,14 +36,31 @@ Dependabot proposes the first two together; push the third to its branch. `HAP-p
 
 ### HAP-python
 
-**A new version of HAP-python is a change to what a paired HomeKit sees, and to what this integration overrides.** Home Assistant pins it, so it arrives with a Home Assistant release whether or not this integration is ready. Check, against its source:
+**The integration runs on two versions of it**, because Home Assistant pins the library and updates by itself: 5.2.0 up to 2026.12, 6.0.1 from 2027.1 on. The code is written for 6, whose delegates answer what a controller reads and writes and whose handles say which connection it came over. `accessory/hap_compatibility/` is what it takes to run on 5.2 as well, and looks for what 6 has instead of comparing versions. The one thing outside it that a single version uses is `_answer_accessory_read` in `accessory/driver.py`, which is for 6 and stays.
+
+When `hacs.json` asks for 2027.1:
+
+1. delete `accessory/hap_compatibility/` and `tests/accessory/test_hap_compatibility.py`;
+2. import `Characteristic` from `pyhap.characteristic`, `CharacteristicDelegate` from `pyhap.delegates` and `HapStatusError` from `pyhap.errors`, in `accessory/hap_services/` and in the tests;
+3. keep only the side of 6 of the `hasattr` checks in `tests/builders.py` and `tests/test_compatibility.py`;
+4. delete the `tests-hap-python-6` job, and what this section and `CONTRIBUTING.md` say about 5.2.
+
+The lock has the version of the minimum Home Assistant. Run the suite on the other one too:
+
+```bash
+uv run --with 'HAP-python[QRCode]==6.0.1' pytest
+```
+
+**A delegate answers without waiting for anything.** HAP-python 5.2 needs the answer inside the call, and 6 cancels one that takes too long. Work that waits goes to a task of the entry.
+
+**A new version of HAP-python is a change to what a paired HomeKit sees, and to what this integration overrides.** Check, against its source:
 
 - `tests/test_compatibility.py`, with the fixture untouched: the ids, the order and the offers;
-- `accessory/hap_server/`: `HAPServer.async_start`, and `HAPServerProtocol.connection_made`, which builds the request handler;
-- `accessory/hap_services/`: `Characteristic.client_update_value` with the address of the controller, `get_value` and `to_HAP`;
+- `tests/test_pairing_file.py`: the file with the pairing is the same byte for byte in both versions, the configuration version and the hash of the accessory included. A hash that differs would make every controller read the accessory again;
+- `tests/test_wire.py` and `tests/test_recording.py`: a controller that verifies its pairing over a real connection, and does everything HomeKit does;
+- `accessory/hap_server/`: `HAPServer.async_start`, and `HAPServerProtocol.connection_made`, whose request handler becomes ours;
+- `accessory/driver.py`: 6 leaves out of `/accessories` the value of a characteristic whose read fails, and `_answer_accessory_read` keeps the stored one;
 - `AccessoryDriver.derive_session_key`, `Camera.start_stream`, `stop_stream`, `set_streaming_available` and `Accessory.setup_message`.
-
-HAP-python 6 moves the reads and writes of a controller to delegates and identifies a connection by a handle instead of an address. The ids stay the same, but it no longer calls `client_update_value` nor `get_value` for a controller, so the setup of the data stream and the read of the selected configuration have to move to its delegates.
 
 ## Architecture
 
@@ -112,7 +129,7 @@ Live audio is a **second output of the same ffmpeg process**, on the port and SR
 
 `datastream/` is a from-scratch implementation of the transport HAP-python does not have. The pieces, in the order a session goes through them:
 
-- `accessory/hap_services/data_stream_transport.py` handles the `SetupDataStreamTransport` write: it validates the request, derives the session keys and answers with the listening port plus the accessory's key salt. A later *read* of that characteristic deliberately omits the salt.
+- `accessory/hap_services/data_stream_transport.py` handles the `SetupDataStreamTransport` write: it validates the request, derives the session keys and answers with the listening port plus the accessory's key salt. What is stored for a later *read* deliberately omits the salt; HAP-python 6 answers the controller that wrote with its own answer again, salt included, and the others with what is stored.
 - `sessions/key_derivation.py` derives both directions with HKDF-SHA512 over the HAP session secret, which `AccessoryDriver.derive_session_key` never hands out, salted with `controller_salt + accessory_salt` and separated by the info strings `HDS-Read-Encryption-Key` / `HDS-Write-Encryption-Key`.
 - `framing/` frames the wire: `type(1) || length(3, big-endian)` as the AAD, ChaCha20-Poly1305, 16-byte tag, and a per-direction little-endian nonce counter. **A failed decryption must not advance the nonce** — that is what lets an unidentified connection try the same frame against every prepared session.
 - `opack/` is Apple's binary format, and `messages/` what it carries. Its decoder resolves back-references (tags 0xA0-0xCF) by index into every scalar seen so far; the encoder never emits them, because HAP-NodeJS's writer and reader disagree on whether booleans count toward that index.
@@ -121,7 +138,7 @@ Live audio is a **second output of the same ffmpeg process**, on the port and SR
 Two things that will bite whoever touches this:
 
 - **Bind the data stream server to one address.** Left to itself `create_server(port=0)` opens one socket per address family, each on a *different* ephemeral port, and the port handed to the controller matches only one of them.
-- **`prepare_session` is synchronous.** HAP-python calls characteristic setters synchronously and expects the write response from the same call, so the listening socket has to already exist.
+- **`prepare_session` is synchronous.** The delegate that answers the setup does not wait (see "HAP-python"), so the listening socket has to already exist.
 
 ### Recording
 
@@ -161,7 +178,7 @@ Two things that will bite whoever touches this:
 
 **When stuck, diff against a working accessory instead of guessing.** `Controller` from `aiohomekit` (already in Home Assistant) pairs with any unpaired accessory and dumps its full description; comparing services and characteristics against ours turned a long guessing streak into three concrete findings in one pass. The accessory has to be unpaired first, and the dump script should remove its own pairing afterwards.
 
-**Reading `SelectedCameraRecordingConfiguration` before one is negotiated must FAIL.** Answering an empty value with a success status tells the controller a configuration is already in place — an empty one — so it never writes the one it was about to select, and the Home app reports the generic settings error. The reference implementation throws `SERVICE_COMMUNICATION_FAILURE` there, which is also what HAP-python answers when a getter raises.
+**Reading `SelectedCameraRecordingConfiguration` before one is negotiated must FAIL.** Answering an empty value with a success status tells the controller a configuration is already in place — an empty one — so it never writes the one it was about to select, and the Home app reports the generic settings error. The reference implementation throws `SERVICE_COMMUNICATION_FAILURE` there, which is also what HAP-python answers when a delegate raises. `/accessories` is the exception: there the stored value is served, empty or not.
 
 **The caps are a ceiling on the camera, not a target.** `max_width`, `max_height` and `max_fps` are worded as maxima and must behave as maxima: `offer/limits.py` narrows the advertised offer to what the camera actually sends before the caps are applied, because anything advertised above that can only be honoured by upscaling or by duplicating frames — an encode proportional to pixels and frames that carry nothing new. One camera sending 640x480 at 10 fps, advertised at 1080p30, cost a whole core doing exactly that.
 

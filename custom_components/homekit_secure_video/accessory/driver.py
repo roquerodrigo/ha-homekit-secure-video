@@ -11,6 +11,10 @@ if TYPE_CHECKING:
     from collections.abc import Callable
     from uuid import UUID
 
+    from pyhap.accessory_driver import _DelegateRead
+
+    from ..models import JsonValue
+
 
 class HomeKitSecureVideoAccessoryDriver(AccessoryDriver):
     """AccessoryDriver that reports pairing changes back to the integration."""
@@ -48,6 +52,21 @@ class HomeKitSecureVideoAccessoryDriver(AccessoryDriver):
         """Unpair a controller and announce the new pairing state."""
         super().unpair(client_uuid)
         self._announce_pairing_change()
+
+    @staticmethod
+    def _answer_accessory_read(
+        read: _DelegateRead, value: JsonValue, status: int | None
+    ) -> None:
+        """
+        Serve the stored value in `/accessories` when a read fails.
+
+        HAP-python 6 leaves the value out, as it would of the recording
+        configuration until HomeKit chooses one. The reference implementation serves
+        the stored one, which the description already has. HAP-python 5.2 has no such
+        method: the characteristic serves its stored value there.
+        """
+        if status is None:
+            AccessoryDriver._answer_accessory_read(read, value, status)  # noqa: SLF001
 
     def _announce_pairing_change(self) -> None:
         """
