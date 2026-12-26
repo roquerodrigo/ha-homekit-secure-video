@@ -124,6 +124,21 @@ async def test_a_live_view_closed_while_opening_leaves_nothing(installation):
     assert controller.live_view_is_available
 
 
+async def test_a_probe_that_is_cancelled_leaves_nothing(hass, installation):
+    entry = await installation.publish()
+    installation.ffmpeg.sends([], hangs=True)
+    before = len(installation.ffmpeg.probes_started)
+    probe = asyncio.create_task(
+        entry.runtime_data.accessory_manager.async_probe_camera()
+    )
+    await eventually(lambda: len(installation.ffmpeg.probes_started) > before)
+
+    probe.cancel()
+    await asyncio.gather(probe, return_exceptions=True)
+
+    assert installation.ffmpeg.probes_running == []
+
+
 async def test_a_failure_after_publishing_withdraws_the_accessory(hass, installation):
     with (
         patch(
