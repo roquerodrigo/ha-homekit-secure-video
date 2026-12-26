@@ -115,6 +115,18 @@ async def test_recording_comes_back_with_the_stream_of_the_camera(installation):
         await eventually(lambda: installation.ffmpeg.running)
 
 
+async def test_waiting_for_the_camera_does_not_hold_home_assistant(hass, installation):
+    await installation.publish()
+    installation.ffmpeg.behave("crash")
+    _start_recording(installation)
+    await eventually(lambda: installation.ffmpeg.started)
+    await eventually(lambda: not installation.ffmpeg.running)
+    await asyncio.sleep(0.1)
+
+    async with asyncio.timeout(2):
+        await hass.async_block_till_done()
+
+
 async def test_a_live_view_closed_while_opening_leaves_nothing(installation):
     await installation.publish()
     controller = Controller(installation.driver)

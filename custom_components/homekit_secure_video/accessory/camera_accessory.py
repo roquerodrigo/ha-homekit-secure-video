@@ -71,8 +71,10 @@ class HomeKitSecureVideoCameraAccessory(Camera):
         def create_task(
             coroutine: Coroutine[None, None, None], name: str
         ) -> asyncio.Task[None]:
-            """Run work the accessory cancels when it stops."""
-            return hass.async_create_task(coroutine, f"{name} of {source.entity_id}")
+            """Run work Home Assistant must not wait for, owned by the entry."""
+            return entry.async_create_background_task(
+                hass, coroutine, f"{name} of {source.entity_id}"
+            )
 
         self._hass = hass
         self._source = source
