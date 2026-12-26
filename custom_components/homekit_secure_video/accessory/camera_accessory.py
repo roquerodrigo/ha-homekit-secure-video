@@ -1,10 +1,11 @@
 """HomeKit camera accessory backed by a Home Assistant camera entity."""
 
 import asyncio
-from typing import TYPE_CHECKING, cast
+from typing import TYPE_CHECKING, Final, cast
 
 from homeassistant.components import camera
-from pyhap.camera import Camera
+from pyhap import tlv
+from pyhap.camera import STREAMING_STATUS, Camera
 from pyhap.const import CATEGORY_CAMERA
 
 from ..const import DEFAULT_REENCODE, DEFAULT_STREAM_AUDIO, MANUFACTURER, MODEL
@@ -24,6 +25,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable, Coroutine
 
     from homeassistant.core import HomeAssistant
+    from pyhap.service import Service
 
     from ..datastream import HomeKitSecureVideoDataStreamServer
     from ..models import (
@@ -38,6 +40,11 @@ if TYPE_CHECKING:
         HomeKitSecureVideoStreamSessionInfo,
     )
     from .driver import HomeKitSecureVideoAccessoryDriver
+
+LIVE_VIEW_SLOT: Final = "CameraRTPStreamManagement"
+STREAMING_AVAILABLE: Final = tlv.encode(
+    b"\x01", STREAMING_STATUS["AVAILABLE"], to_base64=True
+)
 
 
 class HomeKitSecureVideoCameraAccessory(Camera):
@@ -211,6 +218,17 @@ class HomeKitSecureVideoCameraAccessory(Camera):
         """Accept the reconfiguration without restarting ffmpeg."""
         return True
 
+    def set_streaming_available(self, stream_idx: int) -> None:
+        """
+        Tell the controllers that a live view slot is free.
+
+        HAP-python sends the value of the last read, which may well date from
+        when the slot was taken.
+        """
+        slot = self._live_view_slots[stream_idx]
+        slot.get_characteristic("StreamingStatus").value = STREAMING_AVAILABLE
+        super().set_streaming_available(stream_idx)
+
     def _add_motion(
         self, entity_id: str | None, *, always_on: bool
     ) -> HomeKitSecureVideoMotionTrigger | None:
@@ -236,6 +254,15 @@ class HomeKitSecureVideoCameraAccessory(Camera):
             return None
         return HomeKitSecureVideoDoorbellTrigger(
             self._hass, self.add_preload_service("Doorbell"), entity_id
+        )
+
+    @property
+    def _live_view_slots(self) -> tuple[Service, ...]:
+        """Return the service of each live view slot."""
+        return tuple(
+            service
+            for service in self.services
+            if service.display_name == LIVE_VIEW_SLOT
         )
 
     def _handle_recording_changed(self) -> None:

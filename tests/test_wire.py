@@ -182,6 +182,30 @@ async def test_a_live_view(installation, connect):
     await _streaming_status(other, AVAILABLE)
 
 
+@pytest.mark.parametrize("slot", [0, 2])
+async def test_a_live_view_that_ends_on_its_own_frees_its_slot(
+    installation, connect, slot
+):
+    phone, other = await connect(), await connect()
+    await _subscribe(other, *((*STREAMING_STATUS, position) for position in range(4)))
+    session = uuid4()
+    await phone.write(
+        ((*ENDPOINTS, slot), {"value": live_view_requests.endpoints(session)})
+    )
+    await phone.write(
+        ((*SELECTED_STREAM, slot), {"value": live_view_requests.start(session)})
+    )
+    await _streaming_status(other, STREAMING, slot)
+
+    await eventually(lambda: installation.ffmpeg.running)
+    [process] = installation.ffmpeg.running
+    installation.ffmpeg.kill(process)
+
+    # The event says so by itself: nothing reads the slot in between.
+    assert await _event(other, (*STREAMING_STATUS, slot)) == AVAILABLE
+    await _streaming_status(other, AVAILABLE, slot)
+
+
 async def test_a_snapshot(connect):
     phone = await connect()
 
