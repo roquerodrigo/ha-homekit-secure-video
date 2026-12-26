@@ -1,21 +1,19 @@
 """TCP server accepting the HomeKit Data Stream connections of one accessory."""
 
-from __future__ import annotations
-
 import asyncio
 from typing import TYPE_CHECKING
 
 from ..const import LOGGER
-from ..exceptions import HomeKitSecureVideoDataStreamError
 from .connection import HomeKitSecureVideoDataStreamConnection
-from .constants import CLOSE_TIMEOUT_SECONDS, CONNECT_TIMEOUT_SECONDS
-from .prepared_session import HomeKitSecureVideoPreparedDataStreamSession
-from .session_keys import HomeKitSecureVideoDataStreamSessionKeys
+from .constants import CLOSE_TIMEOUT_SECONDS
+from .exceptions import HomeKitSecureVideoDataStreamError
+from .sessions import HomeKitSecureVideoPreparedDataStreamSession
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-    from .message import HomeKitSecureVideoDataStreamMessage
+    from .messages import HomeKitSecureVideoDataStreamMessage
+    from .sessions import HomeKitSecureVideoDataStreamSessionKeys
 
 type MessageHandler = Callable[
     [HomeKitSecureVideoDataStreamConnection, HomeKitSecureVideoDataStreamMessage],
@@ -80,30 +78,24 @@ class HomeKitSecureVideoDataStreamServer:
         """
         self._connection_closed_listeners.append(listener)
 
-    def prepare_session(
-        self, shared_key: bytes, controller_key_salt: bytes
-    ) -> HomeKitSecureVideoDataStreamSessionKeys:
+    def prepare_session(self, keys: HomeKitSecureVideoDataStreamSessionKeys) -> int:
         """
-        Derive the keys for a new session and wait for its connection.
+        Wait for the connection of a new session, and return the port to reach.
 
         Synchronous on purpose: HAP-python calls characteristic setters
         synchronously and expects the write response back from the same call,
         so the listening socket has to exist before the controller writes.
         """
-        if self._server is None:
+        port = self.port
+        if port is None:
             message = "Failed to prepare a data stream session: server is not running"
             raise HomeKitSecureVideoDataStreamError(message)
 
-        keys = HomeKitSecureVideoDataStreamSessionKeys.derive(
-            shared_key, controller_key_salt
+        self._prepared_sessions.append(
+            HomeKitSecureVideoPreparedDataStreamSession(keys, self._discard_session)
         )
-        session = HomeKitSecureVideoPreparedDataStreamSession(keys=keys)
-        session.expiry = asyncio.get_running_loop().call_later(
-            CONNECT_TIMEOUT_SECONDS, self._discard_session, session
-        )
-        self._prepared_sessions.append(session)
-        LOGGER.debug("Prepared a data stream session on port %s", self.port)
-        return keys
+        LOGGER.debug("Prepared a data stream session on port %s", port)
+        return port
 
     async def async_start(self, address: str) -> None:
         """
@@ -193,7 +185,6 @@ class HomeKitSecureVideoDataStreamServer:
         self, session: HomeKitSecureVideoPreparedDataStreamSession
     ) -> None:
         """Drop a prepared session nobody connected for."""
-        session.expiry = None
         if session in self._prepared_sessions:
             self._prepared_sessions.remove(session)
             LOGGER.debug("Prepared data stream session expired before a connection")

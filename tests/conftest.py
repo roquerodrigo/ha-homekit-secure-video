@@ -1,5 +1,5 @@
-from __future__ import annotations
-
+import contextlib
+from pathlib import Path
 from typing import TYPE_CHECKING
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -9,6 +9,12 @@ from homeassistant.const import ATTR_SUPPORTED_FEATURES
 from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.homekit_secure_video.const import DOMAIN
+from custom_components.homekit_secure_video.models import (
+    HomeKitSecureVideoSourceProfile,
+)
+
+from .fake_ffmpeg import FakeFfmpeg
+from .installation import Installation
 
 if TYPE_CHECKING:
     from collections.abc import Generator
@@ -20,16 +26,16 @@ PAIRING_CODE = "123-45-678"
 SETUP_URI = "X-HM://00PYAAAAAB1AB"
 SETUP_ID = "1AB2"
 CAMERA_MODE = "stream"
-SOURCE_PROFILE = {
-    "video_codec": "h264",
-    "video_profile": "High",
-    "video_level": 40,
-    "width": 1920,
-    "height": 1080,
-    "frame_rate": 30.0,
-    "audio_codec": None,
-    "audio_sample_rate": None,
-}
+SOURCE_PROFILE = HomeKitSecureVideoSourceProfile(
+    video_codec="h264",
+    video_profile="High",
+    video_level=40,
+    width=1920,
+    height=1080,
+    frame_rate=30.0,
+    audio_codec=None,
+    audio_sample_rate=None,
+)
 HAP_PORT = 21064
 DATA_STREAM_PORT = 45678
 
@@ -102,12 +108,15 @@ def mock_camera_accessory() -> Generator:
         accessory = accessory_class.return_value
         accessory.xhm_uri = MagicMock(return_value=SETUP_URI)
         accessory.is_streaming = False
-        accessory.is_recording = False
-        accessory.last_recording = None
-        accessory.recording_diagnostics = RECORDING_DIAGNOSTICS
-        accessory.homekit_camera_mode = CAMERA_MODE
         accessory.services = []
-        accessory.async_probe_source = AsyncMock(return_value=dict(SOURCE_PROFILE))
+        accessory.stop = AsyncMock()
+        accessory.recording = MagicMock(
+            is_in_flight=False,
+            is_recorder_unhealthy=False,
+            last_recording=None,
+            camera_mode=CAMERA_MODE,
+            diagnostics=RECORDING_DIAGNOSTICS,
+        )
         yield accessory
 
 
@@ -124,21 +133,48 @@ def mock_data_stream_server() -> Generator:
         yield server
 
 
-@pytest.fixture(autouse=True)
+@pytest.fixture
 def mock_source_probe() -> Generator:
     with (
         patch(
-            "custom_components.homekit_secure_video.accessory.manager"
+            "custom_components.homekit_secure_video.source.camera_source"
             ".async_probe_source",
-            AsyncMock(return_value=dict(SOURCE_PROFILE)),
+            AsyncMock(return_value=SOURCE_PROFILE),
         ) as probe,
         patch(
-            "custom_components.homekit_secure_video.accessory.manager"
-            ".camera.async_get_stream_source",
+            "homeassistant.components.camera.async_get_stream_source",
             AsyncMock(return_value="rtsp://camera/stream"),
         ),
     ):
         yield probe
+
+
+@pytest.fixture
+def hass_config_dir(hass_tmp_config_dir):
+    """Give every test a folder of its own, with the one HAP-python writes to."""
+    (Path(hass_tmp_config_dir) / ".storage").mkdir(exist_ok=True)
+    return hass_tmp_config_dir
+
+
+@pytest.fixture
+async def installation(
+    hass,
+    hass_storage,
+    tmp_path,
+    socket_enabled,
+    mock_async_zeroconf,
+    unused_tcp_port,
+):
+    """Replace only what would leave the machine: the rest is real."""
+    installation = Installation(
+        hass, FakeFfmpeg(tmp_path), mock_async_zeroconf, unused_tcp_port
+    )
+    await installation.prepare()
+    with contextlib.ExitStack() as patches:
+        for replaced in installation.replaced():
+            patches.enter_context(replaced)
+        yield installation
+        await installation.unload()
 
 
 @pytest.fixture
@@ -189,6 +225,7 @@ async def setup_integration(
     mock_accessory_driver,
     mock_camera_accessory,
     mock_data_stream_server,
+    mock_source_probe,
 ):
     await hass.config_entries.async_setup(config_entry.entry_id)
     await hass.async_block_till_done()
@@ -203,6 +240,7 @@ def setup_integration_factory(
     mock_accessory_driver,
     mock_camera_accessory,
     mock_data_stream_server,
+    mock_source_probe,
 ):
     """Set the entry up on demand, after a test has prepared the storage."""
 
@@ -217,7 +255,7 @@ def setup_integration_factory(
 @pytest.fixture
 def free_ports():
     with patch(
-        "custom_components.homekit_secure_video.config_flow._is_port_free",
+        "custom_components.homekit_secure_video.flows.port_reservation._is_port_free",
         return_value=True,
     ) as is_port_free:
         yield is_port_free

@@ -1,25 +1,25 @@
 """One TCP connection carrying a HomeKit Data Stream session."""
 
-from __future__ import annotations
-
 import asyncio
 from typing import TYPE_CHECKING
 
 from ..const import LOGGER
-from ..exceptions import HomeKitSecureVideoDataStreamError
-from .constants import (
-    HELLO_TIMEOUT_SECONDS,
+from .constants import HELLO_TIMEOUT_SECONDS
+from .exceptions import HomeKitSecureVideoDataStreamError
+from .framing import HomeKitSecureVideoDataStreamFrameCodec, split_frames
+from .messages import (
+    HomeKitSecureVideoDataStreamMessage,
     HomeKitSecureVideoDataStreamMessageType,
     HomeKitSecureVideoDataStreamProtocolName,
     HomeKitSecureVideoDataStreamStatus,
     HomeKitSecureVideoDataStreamTopic,
+    decode_message,
+    encode_message,
 )
-from .frame import HomeKitSecureVideoDataStreamFrame, split_frames
-from .frame_codec import HomeKitSecureVideoDataStreamFrameCodec
-from .message import HomeKitSecureVideoDataStreamMessage
 
 if TYPE_CHECKING:
-    from ..data import OpackValue
+    from .framing import HomeKitSecureVideoDataStreamFrame
+    from .opack import OpackValue
     from .server import HomeKitSecureVideoDataStreamServer
 
 
@@ -159,7 +159,7 @@ class HomeKitSecureVideoDataStreamConnection(asyncio.Protocol):
     def _dispatch(self, payload: bytes) -> None:
         """Route one decrypted payload to its handler."""
         try:
-            message = HomeKitSecureVideoDataStreamMessage.from_payload(payload)
+            message = decode_message(payload)
         except HomeKitSecureVideoDataStreamError:
             LOGGER.exception(
                 "Unreadable data stream message from %s", self.remote_address
@@ -217,4 +217,4 @@ class HomeKitSecureVideoDataStreamConnection(asyncio.Protocol):
         if self._transport is None or self._codec is None:
             LOGGER.debug("Dropping data stream message: connection is not ready")
             return
-        self._transport.write(self._codec.encrypt(message.to_payload()))
+        self._transport.write(self._codec.encrypt(encode_message(message)))

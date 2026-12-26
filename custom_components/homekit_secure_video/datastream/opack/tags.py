@@ -1,0 +1,33 @@
+"""Tags that open each value of the OPACK format."""
+
+from typing import Final
+
+TAG_TRUE: Final = 0x01
+TAG_FALSE: Final = 0x02
+TAG_TERMINATOR: Final = 0x03
+TAG_NULL: Final = 0x04
+TAG_UUID: Final = 0x05
+TAG_DATE: Final = 0x06
+TAG_INT_MINUS_ONE: Final = 0x07
+TAG_SMALL_INT_START: Final = 0x08
+TAG_SMALL_INT_STOP: Final = 0x2F
+TAG_INT8: Final = 0x30
+TAG_INT16: Final = 0x31
+TAG_INT32: Final = 0x32
+TAG_INT64: Final = 0x33
+TAG_FLOAT32: Final = 0x35
+TAG_FLOAT64: Final = 0x36
+TAG_STRING_START: Final = 0x40
+TAG_STRING_STOP: Final = 0x60
+TAG_STRING_LENGTH8: Final = 0x61
+TAG_STRING_LENGTH64: Final = 0x64
+TAG_BYTES_START: Final = 0x70
+TAG_BYTES_STOP: Final = 0x90
+TAG_BYTES_LENGTH8: Final = 0x91
+TAG_BYTES_LENGTH64: Final = 0x94
+TAG_POINTER_START: Final = 0xA0
+TAG_POINTER_STOP: Final = 0xCF
+TAG_ARRAY_START: Final = 0xD0
+TAG_ARRAY_TERMINATED: Final = 0xDF
+TAG_DICT_START: Final = 0xE0
+TAG_DICT_TERMINATED: Final = 0xEF

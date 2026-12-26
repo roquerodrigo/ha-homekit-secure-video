@@ -88,6 +88,17 @@
       }
     }
   },
+  "exceptions": {
+    "camera_not_available": {
+      "message": "Camera {camera} is not available: {error}"
+    },
+    "publish_failed": {
+      "message": "Failed to publish the HomeKit accessory: {error}"
+    },
+    "reset_pairing_failed": {
+      "message": "The pairing was reset, but the accessory could not be published again: {error}. Home Assistant keeps trying."
+    }
+  },
   "issues": {
     "no_stream_source": {
       "title": "{entry}: the camera does not provide a stream",

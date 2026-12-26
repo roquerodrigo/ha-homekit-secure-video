@@ -1,137 +1,26 @@
 """Config flow for homekit_secure_video."""
 
-from __future__ import annotations
-
-import socket
 from typing import TYPE_CHECKING, cast
 
-import probatio
 from homeassistant import config_entries
-from homeassistant.components.binary_sensor import BinarySensorDeviceClass
 from homeassistant.components.camera import CameraEntityFeature
-from homeassistant.const import ATTR_SUPPORTED_FEATURES, CONF_PORT, Platform
-from homeassistant.helpers import selector
+from homeassistant.const import ATTR_SUPPORTED_FEATURES, CONF_PORT
 from pyhap.util import generate_pincode, generate_setup_id
 
 from .const import (
-    CONF_ALWAYS_ON_MOTION,
     CONF_CAMERA_ENTITY_ID,
-    CONF_DOORBELL_ENTITY_ID,
-    CONF_MOTION_ENTITY_ID,
     CONF_PAIRING_CODE,
     CONF_REENCODE,
     CONF_SETUP_ID,
-    DEFAULT_ALWAYS_ON_MOTION,
     DEFAULT_REENCODE,
     DOMAIN,
-    FIRST_HAP_PORT,
-    LAST_HAP_PORT,
 )
-from .streaming_options import (
-    STREAMING_OPTION_KEYS,
-    as_numbers,
-    streaming_options_fields,
-)
+from .flows import async_find_free_port, build_camera_schema, split_streaming_options
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
-    from .data import HomeKitSecureVideoConfigData, HomeKitSecureVideoConfigEntry
-
-
-def _camera_schema(
-    default_config: HomeKitSecureVideoConfigData | None = None,
-    *,
-    include_reencode: bool = False,
-    streaming_options: Mapping[str, object] | None = None,
-) -> probatio.Schema:
-    """
-    Build the camera selection schema, optionally pre-filled.
-
-    Re-encoding is offered when adding a camera, so a compatible one need not
-    pay for it from the start; afterwards it is changed in the reconfigure
-    step, and it is stored in the entry options either way.
-    """
-    camera_default = (
-        default_config["camera_entity_id"] if default_config else probatio.UNDEFINED
-    )
-    # The motion sensor is offered as a suggestion rather than a default:
-    # a default would be re-applied on submit, making the field impossible
-    # to clear.
-    motion_marker = probatio.Optional(
-        CONF_MOTION_ENTITY_ID,
-        description={"suggested_value": default_config.get("motion_entity_id")}
-        if default_config
-        else None,
-    )
-    doorbell_marker = probatio.Optional(
-        CONF_DOORBELL_ENTITY_ID,
-        description={"suggested_value": default_config.get(CONF_DOORBELL_ENTITY_ID)}
-        if default_config
-        else None,
-    )
-    always_on_default = (
-        default_config.get("always_on_motion", DEFAULT_ALWAYS_ON_MOTION)
-        if default_config
-        else DEFAULT_ALWAYS_ON_MOTION
-    )
-    fields: dict[probatio.Marker, object] = {
-        probatio.Required(
-            CONF_CAMERA_ENTITY_ID, default=camera_default
-        ): selector.EntitySelector(
-            selector.EntitySelectorConfig(domain=Platform.CAMERA),
-        ),
-        motion_marker: selector.EntitySelector(
-            selector.EntitySelectorConfig(
-                domain=Platform.BINARY_SENSOR,
-                device_class=BinarySensorDeviceClass.MOTION,
-            ),
-        ),
-        doorbell_marker: selector.EntitySelector(
-            selector.EntitySelectorConfig(domain=Platform.BINARY_SENSOR)
-        ),
-        probatio.Optional(
-            CONF_ALWAYS_ON_MOTION, default=always_on_default
-        ): selector.BooleanSelector(),
-    }
-    if include_reencode:
-        reencode_default = (
-            default_config.get(CONF_REENCODE, DEFAULT_REENCODE)
-            if default_config
-            else DEFAULT_REENCODE
-        )
-        fields[probatio.Optional(CONF_REENCODE, default=reencode_default)] = (
-            selector.BooleanSelector()
-        )
-    if streaming_options is not None:
-        fields.update(streaming_options_fields(streaming_options))
-    return probatio.Schema(fields)
-
-
-def _split_streaming_options(
-    user_input: dict[str, object],
-) -> tuple[dict[str, object], dict[str, int | bool]]:
-    """Separate what belongs on the entry's data from what belongs on its options."""
-    camera = {
-        key: value
-        for key, value in user_input.items()
-        if key not in STREAMING_OPTION_KEYS
-    }
-    streaming = {
-        key: value for key, value in user_input.items() if key in STREAMING_OPTION_KEYS
-    }
-    return camera, as_numbers(streaming)  # type: ignore[arg-type]
-
-
-def _is_port_free(port: int) -> bool:
-    """Return whether the given TCP port can be bound right now."""
-    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as test_socket:
-        test_socket.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-        try:
-            test_socket.bind(("", port))
-        except OSError:
-            return False
-    return True
+    from .models import HomeKitSecureVideoConfigData, HomeKitSecureVideoConfigEntry
 
 
 class HomeKitSecureVideoFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
@@ -155,7 +44,7 @@ class HomeKitSecureVideoFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
             if not errors:
                 await self.async_set_unique_id(camera_entity_id)
                 self._abort_if_unique_id_configured()
-                port = await self._async_reserve_port()
+                port = await async_find_free_port(self.hass)
                 if port is None:
                     errors = {"base": "no_free_port"}
                 else:
@@ -181,7 +70,7 @@ class HomeKitSecureVideoFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
 
         return self.async_show_form(
             step_id="user",
-            data_schema=_camera_schema(user_input, include_reencode=True),
+            data_schema=build_camera_schema(user_input, include_reencode=True),
             errors=errors,
         )
 
@@ -200,7 +89,7 @@ class HomeKitSecureVideoFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
             if not errors and self._is_taken_by_another_entry(camera_entity_id, entry):
                 errors = {CONF_CAMERA_ENTITY_ID: "already_configured"}
             if not errors:
-                camera, streaming = _split_streaming_options(dict(user_input))
+                camera, streaming = split_streaming_options(dict(user_input))
                 # The camera block is replaced rather than merged so clearing
                 # the motion sensor actually drops it from the entry.
                 return self.async_update_reload_and_abort(
@@ -219,13 +108,13 @@ class HomeKitSecureVideoFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
         camera_defaults = existing
         streaming_defaults: Mapping[str, object] = entry.options
         if user_input is not None:
-            submitted, streaming = _split_streaming_options(dict(user_input))
+            submitted, streaming = split_streaming_options(dict(user_input))
             camera_defaults = cast("HomeKitSecureVideoConfigData", submitted)
             streaming_defaults = streaming
 
         return self.async_show_form(
             step_id="reconfigure",
-            data_schema=_camera_schema(
+            data_schema=build_camera_schema(
                 camera_defaults, streaming_options=streaming_defaults
             ),
             errors=errors,
@@ -255,17 +144,3 @@ class HomeKitSecureVideoFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
         """Return the friendly name to publish the accessory under."""
         state = self.hass.states.get(camera_entity_id)
         return state.name if state is not None else camera_entity_id
-
-    async def _async_reserve_port(self) -> int | None:
-        """Return the lowest HAP port not taken by another entry."""
-        taken = {
-            entry.data[CONF_PORT]
-            for entry in self.hass.config_entries.async_entries(DOMAIN)
-            if CONF_PORT in entry.data
-        }
-        for port in range(FIRST_HAP_PORT, LAST_HAP_PORT + 1):
-            if port in taken:
-                continue
-            if await self.hass.async_add_executor_job(_is_port_free, port):
-                return port
-        return None

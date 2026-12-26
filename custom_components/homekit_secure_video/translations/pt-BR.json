@@ -88,6 +88,17 @@
       }
     }
   },
+  "exceptions": {
+    "camera_not_available": {
+      "message": "A câmera {camera} não está disponível: {error}"
+    },
+    "publish_failed": {
+      "message": "Falha ao publicar o acessório HomeKit: {error}"
+    },
+    "reset_pairing_failed": {
+      "message": "O pareamento foi redefinido, mas não foi possível publicar o acessório de novo: {error}. O Home Assistant continua tentando."
+    }
+  },
   "issues": {
     "no_stream_source": {
       "title": "{entry}: a câmera não fornece transmissão",
