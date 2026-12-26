@@ -371,6 +371,7 @@ async def test_reconfigure_offers_the_streaming_options_too(
     offered = {str(key) for key in result["data_schema"].schema}
     assert offered == {
         "camera_entity_id",
+        "live_camera_entity_id",
         "motion_entity_id",
         "doorbell_entity_id",
         "always_on_motion",
@@ -470,3 +471,47 @@ async def test_the_form_keeps_the_re_encoding_choice_after_an_error(hass):
     schema = result["data_schema"].schema
     reencode = next(key for key in schema if str(key) == "reencode")
     assert reencode.default() is False
+
+
+async def test_reconfigure_adds_and_clears_a_live_camera_without_changing_identity(
+    hass, camera_state, setup_integration
+):
+    live = "camera.live"
+    original_data = dict(setup_integration.data)
+    hass.states.async_set(
+        live, "idle", {ATTR_SUPPORTED_FEATURES: CameraEntityFeature.STREAM}
+    )
+    entry_id = setup_integration.entry_id
+    result = await setup_integration.start_reconfigure_flow(hass)
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"],
+        {
+            "camera_entity_id": CAMERA_ENTITY_ID,
+            "live_camera_entity_id": "camera.missing",
+            "motion_entity_id": MOTION_ENTITY_ID,
+        },
+    )
+    assert result["errors"] == {"live_camera_entity_id": "camera_not_found"}
+
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"],
+        {
+            "camera_entity_id": CAMERA_ENTITY_ID,
+            "live_camera_entity_id": live,
+            "motion_entity_id": MOTION_ENTITY_ID,
+        },
+    )
+    assert result["reason"] == "reconfigure_successful"
+    assert setup_integration.unique_id == CAMERA_ENTITY_ID
+    assert setup_integration.entry_id == entry_id
+    assert setup_integration.data["live_camera_entity_id"] == live
+    for key in ("pairing_code", "port", "setup_id", "motion_entity_id"):
+        assert setup_integration.data[key] == original_data[key]
+
+    result = await setup_integration.start_reconfigure_flow(hass)
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"],
+        {"camera_entity_id": CAMERA_ENTITY_ID, "motion_entity_id": MOTION_ENTITY_ID},
+    )
+    assert result["reason"] == "reconfigure_successful"
+    assert "live_camera_entity_id" not in setup_integration.data

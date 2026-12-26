@@ -17,6 +17,7 @@ from .const import (
     CONF_ALWAYS_ON_MOTION,
     CONF_CAMERA_ENTITY_ID,
     CONF_DOORBELL_ENTITY_ID,
+    CONF_LIVE_CAMERA_ENTITY_ID,
     CONF_MOTION_ENTITY_ID,
     CONF_PAIRING_CODE,
     CONF_REENCODE,
@@ -78,6 +79,16 @@ def _camera_schema(
     fields: dict[vol.Marker, object] = {
         vol.Required(
             CONF_CAMERA_ENTITY_ID, default=camera_default
+        ): selector.EntitySelector(
+            selector.EntitySelectorConfig(domain=Platform.CAMERA),
+        ),
+        vol.Optional(
+            CONF_LIVE_CAMERA_ENTITY_ID,
+            description={
+                "suggested_value": default_config.get(CONF_LIVE_CAMERA_ENTITY_ID)
+            }
+            if default_config
+            else None,
         ): selector.EntitySelector(
             selector.EntitySelectorConfig(domain=Platform.CAMERA),
         ),
@@ -151,7 +162,7 @@ class HomeKitSecureVideoFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
 
         if user_input is not None:
             camera_entity_id = user_input["camera_entity_id"]
-            errors = self._validate_camera(camera_entity_id)
+            errors = self._validate_cameras(user_input)
             if not errors:
                 await self.async_set_unique_id(camera_entity_id)
                 self._abort_if_unique_id_configured()
@@ -196,7 +207,7 @@ class HomeKitSecureVideoFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
 
         if user_input is not None:
             camera_entity_id = user_input["camera_entity_id"]
-            errors = self._validate_camera(camera_entity_id)
+            errors = self._validate_cameras(user_input)
             if not errors and self._is_taken_by_another_entry(camera_entity_id, entry):
                 errors = {CONF_CAMERA_ENTITY_ID: "already_configured"}
             if not errors:
@@ -240,16 +251,27 @@ class HomeKitSecureVideoFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
         )
         return configured is not None and configured.entry_id != entry.entry_id
 
-    def _validate_camera(self, camera_entity_id: str) -> dict[str, str]:
+    def _validate_cameras(self, config: HomeKitSecureVideoConfigData) -> dict[str, str]:
+        """Validate each camera selected for this accessory."""
+        errors: dict[str, str] = {}
+        if error := self._validate_camera(config["camera_entity_id"]):
+            errors[CONF_CAMERA_ENTITY_ID] = error
+        if (live_camera := config.get("live_camera_entity_id")) and (
+            error := self._validate_camera(live_camera)
+        ):
+            errors[CONF_LIVE_CAMERA_ENTITY_ID] = error
+        return errors
+
+    def _validate_camera(self, camera_entity_id: str) -> str | None:
         """Check the camera exists and can serve a stream."""
         state = self.hass.states.get(camera_entity_id)
         if state is None:
-            return {CONF_CAMERA_ENTITY_ID: "camera_not_found"}
+            return "camera_not_found"
 
         supported_features = int(state.attributes.get(ATTR_SUPPORTED_FEATURES, 0))
         if not supported_features & CameraEntityFeature.STREAM:
-            return {CONF_CAMERA_ENTITY_ID: "camera_without_stream"}
-        return {}
+            return "camera_without_stream"
+        return None
 
     def _camera_name(self, camera_entity_id: str) -> str:
         """Return the friendly name to publish the accessory under."""

@@ -165,16 +165,22 @@ class HomeKitSecureVideoAccessoryManager:
             return ()
         return tuple(sorted(service.display_name for service in accessory.services))
 
-    async def async_probe_camera(self) -> HomeKitSecureVideoSourceProfile:
+    async def async_probe_camera(
+        self, *, live: bool = False
+    ) -> HomeKitSecureVideoSourceProfile:
         """Report what the camera actually sends, for diagnostics."""
         accessory = self._accessory
         if accessory is None:
             return dict(EMPTY_PROFILE)  # type: ignore[return-value]
-        return await accessory.async_probe_source()
+        return (
+            await accessory.async_probe_source(live=True)
+            if live
+            else await accessory.async_probe_source()
+        )
 
     async def _async_probe_configured_camera(
-        self, last_known_profile: HomeKitSecureVideoSourceProfile | None
-    ) -> HomeKitSecureVideoSourceProfile:
+        self, entity_id: str, last_known_profile: HomeKitSecureVideoSourceProfile | None
+    ) -> tuple[HomeKitSecureVideoSourceProfile, bool]:
         """
         Ask the configured camera what it sends, before publishing it.
 
@@ -187,20 +193,17 @@ class HomeKitSecureVideoAccessoryManager:
         profile, and an offer that changes with every unanswered probe takes
         the negotiated recording configuration down with it.
         """
-        config = cast("HomeKitSecureVideoConfigData", self._entry.data)
         try:
-            stream_source = await camera.async_get_stream_source(
-                self._hass, config["camera_entity_id"]
-            )
+            stream_source = await camera.async_get_stream_source(self._hass, entity_id)
         except HomeAssistantError as exception:
-            message = f"Camera {config['camera_entity_id']} is not available yet"
+            message = f"Camera {entity_id} is not available yet"
             raise ConfigEntryNotReady(message) from exception
 
         if not stream_source:
             LOGGER.warning(
                 "Camera %s has no stream source; publishing it without knowing "
                 "what it sends",
-                config["camera_entity_id"],
+                entity_id,
             )
             profile: HomeKitSecureVideoSourceProfile = dict(EMPTY_PROFILE)  # type: ignore[assignment]
         else:
@@ -211,16 +214,10 @@ class HomeKitSecureVideoAccessoryManager:
                 LOGGER.warning(
                     "Camera %s did not answer the probe; publishing it with what "
                     "it sent last time",
-                    config["camera_entity_id"],
+                    entity_id,
                 )
                 profile = last_known_profile
-        async_review_camera_source(
-            self._hass,
-            self._entry,
-            profile,
-            has_stream_source=bool(stream_source),
-        )
-        return profile
+        return profile, bool(stream_source)
 
     @property
     def data_stream_port(self) -> int | None:
@@ -267,10 +264,28 @@ class HomeKitSecureVideoAccessoryManager:
         # What the camera sends decides whether its stream can be copied
         # instead of re-encoded, and whether it carries audio to map; it is
         # also what the repair issues report on.
-        source_profile = await self._async_probe_configured_camera(
-            recording_state["source_profile"] if recording_state else None
+        entity_id = config["camera_entity_id"]
+        live_entity_id = config.get("live_camera_entity_id", entity_id)
+        source_profile, has_source = await self._async_probe_configured_camera(
+            entity_id, recording_state["source_profile"] if recording_state else None
         )
-        LOGGER.debug("Camera %s sends %s", config["camera_entity_id"], source_profile)
+        LOGGER.debug("Camera %s sends %s", entity_id, source_profile)
+        live_profile = None
+        missing_source = None if has_source else entity_id
+        if live_entity_id != entity_id:
+            live_profile, has_live_source = await self._async_probe_configured_camera(
+                live_entity_id, None
+            )
+            if not has_live_source:
+                missing_source = live_entity_id
+            LOGGER.debug("Live camera %s sends %s", live_entity_id, live_profile)
+        async_review_camera_source(
+            self._hass,
+            self._entry,
+            live_profile or source_profile,
+            has_stream_source=missing_source is None,
+            missing_source=missing_source,
+        )
         accessory = HomeKitSecureVideoCameraAccessory(
             driver,
             self._hass,
@@ -278,6 +293,7 @@ class HomeKitSecureVideoAccessoryManager:
             source_ip,
             self._data_stream_server,
             source_profile,
+            live_source_profile=live_profile,
         )
         # Kept from this point so a start that fails further down still stops
         # it: restoring the recording state below already starts its recorder.

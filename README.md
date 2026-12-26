@@ -54,6 +54,7 @@ Go to **Settings → Devices & services → Add integration**, search for **Home
 | Field                | What to enter                                                                 | Default |
 |----------------------|-------------------------------------------------------------------------------|---------|
 | Camera               | The camera to publish. Only cameras that can serve a stream are accepted      |         |
+| Live view camera (optional) | A second camera entity for live view and snapshots                             |         |
 | Motion sensor        | The motion sensor whose detections start a recording                          |         |
 | Doorbell sensor      | The sensor whose activations are reported to HomeKit as doorbell presses      |         |
 | Re-encode video      | Whether to re-encode the video for HomeKit. See Re-encoding below             | On      |
@@ -76,6 +77,7 @@ Open the integration, select the three-dot menu of the camera and select **Recon
 | Field                | What it does                                                                                 | Default |
 |----------------------|----------------------------------------------------------------------------------------------|---------|
 | Camera               | The camera to publish. You can point the entry at another camera, or another stream of it   |         |
+| Live view camera (optional) | A second camera entity for live view and snapshots                             |         |
 | Motion sensor        | The motion sensor whose detections start a recording. Clear it to stop recording on motion  |         |
 | Doorbell sensor      | The sensor whose activations ring the doorbell in HomeKit. Clear it to remove the doorbell  |         |
 | Always report motion | Record continuously                                                                          | Off     |
@@ -86,6 +88,12 @@ Open the integration, select the three-dot menu of the camera and select **Recon
 | Include audio        | Send the camera's audio to the Home app in live view. No effect on a camera without audio   | On      |
 
 The three maximums apply to live view and to recordings. Home Assistant also avoids offering HomeKit a larger picture or a higher frame rate than the camera sends.
+
+### Separate live view and recording sources
+
+If Home Assistant exposes multiple streams from the same camera as separate camera entities, select the recording entity in **Camera** and the live entity in **Live view camera (optional)**. The live entity also supplies snapshots. Both streams use the existing HomeKit accessory and triggers. Clear the optional field to use **Camera** for everything again.
+
+With separate sources, **Re-encode video** controls live view. The recorder uses the recording source's codec, size and frame rate to decide whether to copy it or re-encode it to match HomeKit's request.
 
 ### Re-encoding
 

@@ -46,7 +46,7 @@ async def async_get_config_entry_diagnostics(
         "HomeKitSecureVideoAccessoryStatus",
         async_redact_data(dict(accessory_manager.status), set(TO_REDACT)),
     )
-    return {
+    result: HomeKitSecureVideoDiagnosticsPayload = {
         "entry": diag_entry,
         "accessory": accessory_status,
         "services": list(accessory_manager.published_services),
@@ -54,3 +54,10 @@ async def async_get_config_entry_diagnostics(
         "camera_source": await accessory_manager.async_probe_camera(),
         "recording": accessory_manager.recording_diagnostics,
     }
+    if (live_camera := entry.data.get("live_camera_entity_id")) and live_camera != (
+        entry.data["camera_entity_id"]
+    ):
+        result["live_camera_source"] = await accessory_manager.async_probe_camera(
+            live=True
+        )
+    return result
