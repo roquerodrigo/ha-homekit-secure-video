@@ -52,7 +52,8 @@ async def async_probe_source(
             answer, _ = await process.communicate()
     except TimeoutError:
         LOGGER.warning("Probing the camera timed out")
-        await async_end_process(process)
         return HomeKitSecureVideoSourceProfile()
+    finally:
+        await async_end_process(process)
 
     return parse_source_profile(answer)

@@ -1,3 +1,5 @@
+import asyncio
+import contextlib
 from unittest.mock import AsyncMock, patch
 
 import pytest
@@ -10,7 +12,7 @@ from custom_components.homekit_secure_video.source.source_probe import (
 )
 
 from ..fake_ffmpeg import FakeFfmpeg
-from ..installation import FULL_HD, SOUND
+from ..installation import FULL_HD, SOUND, eventually
 
 MODULE = "custom_components.homekit_secure_video.source.source_probe"
 SOURCE = "rtsp://viewer:example@192.0.2.10/live"
@@ -76,6 +78,19 @@ async def test_a_camera_that_does_not_answer_is_given_up(ffmpeg, caplog):
 
     assert profile == UNKNOWN
     assert "timed out" in caplog.text
+    assert ffmpeg.probes_running == []
+
+
+async def test_a_cancelled_probe_leaves_no_process(ffmpeg):
+    ffmpeg.sends([], hangs=True)
+    probe = asyncio.create_task(async_probe_source(str(ffmpeg.path), SOURCE))
+    await eventually(lambda: ffmpeg.probes_started)
+
+    probe.cancel()
+    with contextlib.suppress(asyncio.CancelledError):
+        await probe
+
+    assert probe.cancelled()
     assert ffmpeg.probes_running == []
 
 
