@@ -20,6 +20,36 @@ jobs:
     needs: lint
     uses: roquerodrigo/workflows/.github/workflows/python-test.yml@main
 
+  # The library Home Assistant brings from 2027.1 on; the lock has the one before.
+  # Goes away together with accessory/hap_compatibility/.
+  tests-hap-python-6:
+    name: Pytest on HAP-python 6
+    needs: lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: roquerodrigo/workflows/actions/setup-python@main
+        with:
+          python-version: "3.14"
+          groups: dev
+
+      - name: Check the version the suite is going to run on
+        run: >-
+          uv run --with "HAP-python[QRCode]==6.0.1" python -c
+          "import sys; from importlib.metadata import version;
+          sys.exit(version('HAP-python') != '6.0.1')"
+
+      - name: Run the test suite
+        run: uv run --with "HAP-python[QRCode]==6.0.1" pytest
+
   validate:
     name: Home Assistant Marketplace
     needs: lint
@@ -72,7 +102,7 @@ jobs:
 
   update-pr-branch:
     if: github.event_name == 'pull_request'
-    needs: [lint, tests, validate, hassfest, hacs]
+    needs: [lint, tests, tests-hap-python-6, validate, hassfest, hacs]
     permissions:
       contents: write
       pull-requests: write
