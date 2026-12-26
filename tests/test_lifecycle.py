@@ -9,8 +9,9 @@ from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import EVENT_HOMEASSISTANT_STOP
 from homeassistant.exceptions import HomeAssistantError
 
-from .controller import SRTP_KEY, SRTP_SALT, Controller
+from .controller import Controller
 from .installation import ENTRY_ID, SOURCE, eventually
+from .live_view_requests import SRTP_KEY, SRTP_SALT
 from .test_compatibility import SELECTED_CONFIGURATION
 
 RESTART_DELAY = (
