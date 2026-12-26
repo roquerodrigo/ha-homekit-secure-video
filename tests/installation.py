@@ -7,6 +7,7 @@ from homeassistant.config_entries import ConfigEntryState
 from homeassistant.setup import async_setup_component
 from pyhap.accessory_driver import AccessoryDriver
 from pytest_homeassistant.common import MockConfigEntry
+from zeroconf._services.registry import ServiceRegistry
 
 from custom_components.homekit_secure_video.const import DOMAIN
 
@@ -73,7 +74,7 @@ class Installation:
 
     ``drivers`` are the ones of HAP-python that were given an accessory,
     ``stream_source`` answers for the camera, and ``zeroconf`` got the
-    announcements that would go to the network.
+    announcements that would go to the network; ``announcing`` is cleared to hold them.
     """
 
     def __init__(self, hass, ffmpeg, zeroconf, port):
@@ -84,8 +85,13 @@ class Installation:
         self.drivers = []
         self.stream_source = AsyncMock(return_value=SOURCE)
         self.entry = None
-        zeroconf.async_register_service.side_effect = _announce
-        zeroconf.async_unregister_service.side_effect = _announce
+        # The registry of zeroconf itself, which refuses the same name twice.
+        self._registry = ServiceRegistry()
+        self.announcing = asyncio.Event()
+        self.announcing.set()
+        zeroconf.async_register_service.side_effect = self._register
+        zeroconf.async_update_service.side_effect = self._update
+        zeroconf.async_unregister_service.side_effect = self._unregister
 
     @property
     def driver(self):
@@ -103,10 +109,7 @@ class Installation:
     @property
     def announced(self):
         """How many of the announcements were not withdrawn."""
-        return (
-            self.zeroconf.async_register_service.await_count
-            - self.zeroconf.async_unregister_service.await_count
-        )
+        return len(self._registry.async_get_service_infos())
 
     async def publish(self, scenario="motion_and_doorbell", *, version=3):
         linked, options, streams = SCENARIOS[scenario]
@@ -167,9 +170,22 @@ class Installation:
             ),
         )
 
+    async def _register(self, info, **_options):
+        self._registry.async_add(info)
+        # Like zeroconf, whose packets go out after the call.
+        return asyncio.get_running_loop().create_task(self.announcing.wait())
 
-async def _announce(*_arguments, **_options):
-    """Answer like zeroconf, whose announcement goes on after the call."""
-    announced = asyncio.get_running_loop().create_future()
-    announced.set_result(None)
-    return announced
+    async def _update(self, info):
+        self._registry.async_update(info)
+        return _done()
+
+    async def _unregister(self, info):
+        self._registry.async_remove(info)
+        return _done()
+
+
+def _done():
+    """Answer like zeroconf once the packets are out, awaited or not."""
+    sent = asyncio.get_running_loop().create_future()
+    sent.set_result(None)
+    return sent

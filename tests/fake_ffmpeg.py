@@ -2,6 +2,7 @@
 
 import json
 import os
+import signal
 import sys
 from pathlib import Path
 
@@ -88,6 +89,11 @@ class FakeFfmpeg:
     def running(self):
         """The ones that still exist, a process nobody collected included."""
         return [pid for pid in self.started if _exists(pid)]
+
+    def kill(self, pid):
+        """End one of the processes this folder started."""
+        assert pid in self.started
+        os.kill(pid, signal.SIGKILL)
 
     @property
     def probes_started(self):

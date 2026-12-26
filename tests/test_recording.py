@@ -18,41 +18,28 @@ from custom_components.homekit_secure_video.datastream.sessions import (
     HomeKitSecureVideoDataStreamSessionKeys,
 )
 
-from .controller import PEER, Controller
 from .data_stream_controller import DataStreamController
 from .installation import MOTION, eventually
 from .test_compatibility import SELECTED_CONFIGURATION
 
-SHARED_KEY = bytes(range(32))
+SETUP_DATA_STREAM = ("129", "131")
+SELECTED = ("204", "209")
+RECORDING_ACTIVE = ("204", "B0")
 CONTROLLER_SALT = bytes(range(32, 64))
 FOOTAGE = b"footage"
 
 
-class VerifiedConnection:
-    """The HAP connection of a controller that proved who it is."""
-
-    def derive_key(self, salt, info):
-        return hap_hkdf(SHARED_KEY, salt, info)
-
-
-async def _open_data_stream(driver):
+async def _open_data_stream(connection):
     """Negotiate a data stream over HAP and connect to it, like a hub does."""
-    driver.http_server.connections[PEER] = VerifiedConnection()
     request = tlv.encode(b"\x01", b"\x00", b"\x02", b"\x00", b"\x03", CONTROLLER_SALT)
-    controller = Controller(driver)
-    iid = controller.iid("129", "131")
-    [written] = driver.set_characteristics(
-        {
-            "characteristics": [
-                {"aid": 1, "iid": iid, "value": to_base64_str(request), "r": True}
-            ]
-        },
-        PEER,
-    )["characteristics"]
-    del driver.http_server.connections[PEER]
+    status, [written] = await connection.write(
+        (SETUP_DATA_STREAM, {"value": to_base64_str(request), "r": True})
+    )
+    assert (status, written["status"]) == (207, 0)
     answer = tlv.decode(written["value"], from_base64=True)
+    assert answer[b"\x01"] == b"\x00"
     [port] = struct.unpack("<H", tlv.decode(answer[b"\x02"])[b"\x01"])
-    derive = partial(hap_hkdf, SHARED_KEY, CONTROLLER_SALT + answer[b"\x03"])
+    derive = partial(hap_hkdf, connection.shared_key, CONTROLLER_SALT + answer[b"\x03"])
     hub = DataStreamController(
         HomeKitSecureVideoDataStreamSessionKeys(
             accessory_to_controller=derive(b"HDS-Read-Encryption-Key"),
@@ -80,19 +67,20 @@ async def _request(hub, protocol, topic, payload):
     assert (response.topic, response.status) == (topic, 0)
 
 
-async def _record(hass, installation):
+async def _record(hass, installation, connect):
     """Negotiate, wait for the prebuffer and open a recording; return the hub."""
-    entry = await installation.publish()
-    Controller(installation.driver).write(
-        ("204", "209", SELECTED_CONFIGURATION), ("204", "B0", 1)
+    connection = await connect()
+    status, _ = await connection.write(
+        (SELECTED, {"value": SELECTED_CONFIGURATION}), (RECORDING_ACTIVE, {"value": 1})
     )
-    recorder = entry.runtime_data.accessory_manager._accessory.recording._recorder
+    assert status == 204
+    manager = installation.entry.runtime_data.accessory_manager
+    recorder = manager._accessory.recording._recorder
     await eventually(lambda: len(recorder.prebuffered_fragments) == 3)
     hass.states.async_set(MOTION, "on")
     await hass.async_block_till_done()
-    assert Controller(installation.driver).read(("85", "22")) == [True]
 
-    hub = await _open_data_stream(installation.driver)
+    hub = await _open_data_stream(connection)
     await _request(
         hub,
         "dataSend",
@@ -102,8 +90,8 @@ async def _record(hass, installation):
     return hub
 
 
-async def test_a_hub_records_the_camera(hass, installation):
-    hub = await _record(hass, installation)
+async def test_a_hub_records_the_camera(hass, installation, connect):
+    hub = await _record(hass, installation, connect)
     manager = installation.entry.runtime_data.accessory_manager
     packets = []
     async with asyncio.timeout(5):
@@ -136,10 +124,10 @@ async def test_a_hub_records_the_camera(hass, installation):
 
 @pytest.mark.parametrize("is_in_flight", [True, False])
 async def test_stopping_home_assistant_changes_no_state(
-    hass, installation, is_in_flight
+    hass, installation, connect, is_in_flight
 ):
     if is_in_flight:
-        await _record(hass, installation)
+        await _record(hass, installation, connect)
     else:
         await installation.publish()
     await hass.async_block_till_done()

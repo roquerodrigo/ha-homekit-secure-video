@@ -1,4 +1,6 @@
 import contextlib
+import shutil
+from importlib.metadata import version
 from pathlib import Path
 from typing import TYPE_CHECKING
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -14,7 +16,8 @@ from custom_components.homekit_secure_video.models import (
 )
 
 from .fake_ffmpeg import FakeFfmpeg
-from .installation import Installation
+from .hap_connection import PAIRING_FILE, HapConnection
+from .installation import ENTRY_ID, Installation
 
 if TYPE_CHECKING:
     from collections.abc import Generator
@@ -54,6 +57,11 @@ RECORDING_DIAGNOSTICS = {
         "prebuffered_bytes": 512,
     },
 }
+
+
+def pytest_report_header():
+    """Say which HAP-python the suite runs on: it has to pass on two of them."""
+    return f"HAP-python: {version('HAP-python')}"
 
 
 @pytest.fixture(autouse=True)
@@ -175,6 +183,31 @@ async def installation(
             patches.enter_context(replaced)
         yield installation
         await installation.unload()
+
+
+@pytest.fixture
+def paired(hass_config_dir):
+    """Store the pairing of a controller where HAP-python looks for it."""
+    state = Path(hass_config_dir, ".storage", f"homekit_secure_video.{ENTRY_ID}.state")
+    shutil.copy(PAIRING_FILE, state)
+    return state
+
+
+@pytest.fixture
+async def connect(hass, installation, paired):
+    """Publish the camera and connect to it with the keys of its pairing."""
+    connections = []
+
+    async def open_connection(scenario="motion_and_doorbell"):
+        if installation.entry is None:
+            await installation.publish(scenario)
+        connection = await HapConnection.open(installation.port)
+        connections.append(connection)
+        return connection
+
+    yield open_connection
+    for connection in connections:
+        await connection.close()
 
 
 @pytest.fixture
