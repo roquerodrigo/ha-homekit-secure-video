@@ -38,6 +38,9 @@
           "motion_entity_id": "Motion from this sensor is reported to HomeKit and triggers recordings.",
           "doorbell_entity_id": "Each time this sensor turns on, a doorbell press is reported to HomeKit.",
           "always_on_motion": "Records continuously: HomeKit is told motion never stops, so it keeps opening one recording after another. Ignores the motion sensor above and uses considerably more iCloud storage.",
+          "max_width": "The widest picture HomeKit is offered, out of the sizes it knows. Sizes larger than what the camera sends are left out too. Recordings are always offered at 1280x720 at least (720x720 for a square camera), even with a lower limit or a smaller camera.",
+          "max_height": "The tallest picture HomeKit is offered, out of the sizes it knows. Sizes larger than what the camera sends are left out too. Recordings are always offered at 1280x720 at least (720x720 for a square camera), even with a lower limit or a smaller camera.",
+          "max_fps": "Live video is offered at this rate at most, or at the rate of the camera when it is lower. Recordings are offered at 30 frames per second when both this limit and the camera reach it, and at 15 otherwise, even with a lower limit or a slower camera.",
           "reencode": "On, the video is re-encoded to exactly what HomeKit negotiates — the reliable choice, and the one that makes cameras work whose own stream HomeKit will not take. Costs about one CPU core per 1080p camera. Off, the camera's stream is passed through untouched apart from correcting an over-spec H.264 level, which is nearly free — measured at a tenth of a core for two cameras — but needs a camera that already sends a resolution HomeKit was offered.",
           "stream_audio": "Sends the camera's own audio to HomeKit as Opus, alongside the video. Has no effect when the camera sends no audio."
         }

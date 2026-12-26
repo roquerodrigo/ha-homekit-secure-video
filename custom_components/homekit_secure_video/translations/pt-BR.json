@@ -38,6 +38,9 @@
           "motion_entity_id": "O movimento desse sensor é informado ao HomeKit e dispara as gravações.",
           "doorbell_entity_id": "Cada vez que esse sensor liga, um toque de campainha é informado ao HomeKit.",
           "always_on_motion": "Grava continuamente: o HomeKit é informado de que o movimento nunca cessa e abre uma gravação atrás da outra. Ignora o sensor de movimento acima e consome bem mais armazenamento no iCloud.",
+          "max_width": "A maior largura oferecida ao HomeKit, entre os tamanhos que ele conhece. Tamanhos maiores do que a câmera envia também ficam de fora. As gravações são sempre oferecidas em pelo menos 1280x720 (720x720 em câmera quadrada), mesmo com um limite ou uma câmera menor.",
+          "max_height": "A maior altura oferecida ao HomeKit, entre os tamanhos que ele conhece. Tamanhos maiores do que a câmera envia também ficam de fora. As gravações são sempre oferecidas em pelo menos 1280x720 (720x720 em câmera quadrada), mesmo com um limite ou uma câmera menor.",
+          "max_fps": "O vídeo ao vivo é oferecido no máximo a esta taxa, ou à taxa da câmera quando ela é menor. As gravações são oferecidas a 30 quadros por segundo quando este limite e a câmera chegam lá, e a 15 nos outros casos, mesmo com um limite ou uma câmera abaixo disso.",
           "reencode": "Ligado, o vídeo é recodificado exatamente para o que o HomeKit negocia — a opção confiável, e a que faz funcionar câmeras cujo stream o HomeKit não aceita. Custa cerca de um núcleo por câmera 1080p. Desligado, o stream da câmera é repassado como está, apenas corrigindo o nível H.264 acima do aceito; quase não custa CPU — medido em um décimo de núcleo com duas câmeras — mas exige que a câmera já envie uma resolução que o HomeKit tenha recebido na oferta.",
           "stream_audio": "Envia o áudio da própria câmera ao HomeKit em Opus, junto com o vídeo. Não tem efeito quando a câmera não envia áudio."
         }
