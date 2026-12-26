@@ -22,7 +22,7 @@ Put your Home Assistant cameras in the Apple Home app with HomeKit Secure Video:
 
 ## Requirements
 
-- Home Assistant 2026.8.2 or newer.
+- Home Assistant 2026.12.3 or newer.
 - A camera in Home Assistant that can serve a video stream. Cameras that send another codec, such as H.265, need re-encoding on.
 - To record: an Apple home hub (HomePod or Apple TV) and an iCloud+ plan with a free camera slot. Without them the Home app offers live view only.
 - To record on motion: a motion sensor in Home Assistant (a binary sensor of the motion type). Without one, the camera can only record continuously.

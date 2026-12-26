@@ -6,14 +6,12 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 from homeassistant.components.camera import CameraEntityFeature
 from homeassistant.const import ATTR_SUPPORTED_FEATURES
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.homekit_secure_video.const import DOMAIN
 
 if TYPE_CHECKING:
     from collections.abc import Generator
-
-pytest_plugins = "pytest_homeassistant_custom_component"
 
 CAMERA_ENTITY_ID = "camera.front_door"
 MOTION_ENTITY_ID = "binary_sensor.front_door_motion"
@@ -53,8 +51,14 @@ RECORDING_DIAGNOSTICS = {
 
 
 @pytest.fixture(autouse=True)
-def auto_enable_custom_integrations(enable_custom_integrations):
-    return enable_custom_integrations
+def fail_on_deprecated_usage(caplog) -> Generator:
+    yield
+    assert not [
+        record.getMessage()
+        for phase in ("setup", "call")
+        for record in caplog.get_records(phase)
+        if record.name == "homeassistant.helpers.frame"
+    ]
 
 
 @pytest.fixture(autouse=True)

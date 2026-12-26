@@ -3,7 +3,7 @@ from __future__ import annotations
 from homeassistant import config_entries, data_entry_flow
 from homeassistant.components.camera import CameraEntityFeature
 from homeassistant.const import ATTR_SUPPORTED_FEATURES
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.homekit_secure_video.const import (
     DOMAIN,

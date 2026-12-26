@@ -859,7 +859,7 @@ async def test_string_limits_from_an_older_version_still_work(
 async def test_always_on_motion_reports_motion_without_a_sensor(
     hass, hap_driver, camera_state, data_stream_server
 ):
-    from pytest_homeassistant_custom_component.common import MockConfigEntry
+    from pytest_homeassistant.common import MockConfigEntry
 
     from custom_components.homekit_secure_video.const import DOMAIN
 

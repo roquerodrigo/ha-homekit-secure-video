@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-import voluptuous as vol
+import probatio
 from homeassistant.helpers import selector
 
 from .const import (
@@ -49,10 +49,10 @@ def _resolution_options(index: int) -> list[str]:
 
 def streaming_options_fields(
     options: Mapping[str, object],
-) -> dict[vol.Marker, object]:
+) -> dict[probatio.Marker, object]:
     """Return the schema fields for the streaming knobs, pre-filled."""
     return {
-        vol.Optional(
+        probatio.Optional(
             CONF_MAX_WIDTH,
             default=str(options.get(CONF_MAX_WIDTH, DEFAULT_MAX_WIDTH)),
         ): selector.SelectSelector(
@@ -61,7 +61,7 @@ def streaming_options_fields(
                 mode=selector.SelectSelectorMode.DROPDOWN,
             ),
         ),
-        vol.Optional(
+        probatio.Optional(
             CONF_MAX_HEIGHT,
             default=str(options.get(CONF_MAX_HEIGHT, DEFAULT_MAX_HEIGHT)),
         ): selector.SelectSelector(
@@ -70,7 +70,7 @@ def streaming_options_fields(
                 mode=selector.SelectSelectorMode.DROPDOWN,
             ),
         ),
-        vol.Optional(
+        probatio.Optional(
             CONF_MAX_FPS,
             default=options.get(CONF_MAX_FPS, DEFAULT_MAX_FPS),
         ): selector.NumberSelector(
@@ -82,11 +82,11 @@ def streaming_options_fields(
                 mode=selector.NumberSelectorMode.BOX,
             ),
         ),
-        vol.Optional(
+        probatio.Optional(
             CONF_REENCODE,
             default=options.get(CONF_REENCODE, DEFAULT_REENCODE),
         ): selector.BooleanSelector(),
-        vol.Optional(
+        probatio.Optional(
             CONF_STREAM_AUDIO,
             default=options.get(CONF_STREAM_AUDIO, DEFAULT_STREAM_AUDIO),
         ): selector.BooleanSelector(),
