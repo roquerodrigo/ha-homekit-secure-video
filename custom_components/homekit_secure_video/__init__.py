@@ -2,7 +2,7 @@
 
 from typing import TYPE_CHECKING
 
-from homeassistant.const import Platform
+from homeassistant.const import EVENT_HOMEASSISTANT_STOP, Platform
 from homeassistant.exceptions import ConfigEntryNotReady
 from homeassistant.loader import async_get_loaded_integration
 
@@ -16,7 +16,7 @@ from .notifications import HomeKitSecureVideoPairingNotification
 from .storage import HomeKitSecureVideoRecordingStateStore, async_remove_pairing_file
 
 if TYPE_CHECKING:
-    from homeassistant.core import HomeAssistant
+    from homeassistant.core import Event, HomeAssistant
     from homeassistant.helpers.device_registry import DeviceEntry
 
     from .models import HomeKitSecureVideoConfigEntry
@@ -52,9 +52,16 @@ async def async_setup_entry(
         )
     )
 
+    async def async_handle_stop(_event: Event) -> None:
+        """Take the accessory off the network before Home Assistant is gone."""
+        await accessory_manager.async_shut_down()
+
     # Registered before the accessory starts: Home Assistant does not unload an
-    # entry that never finished setting up.
+    # entry that never finished setting up, nor any entry when it stops itself.
     entry.async_on_unload(accessory_manager.async_stop)
+    entry.async_on_unload(
+        hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STOP, async_handle_stop)
+    )
 
     try:
         await accessory_manager.async_start()

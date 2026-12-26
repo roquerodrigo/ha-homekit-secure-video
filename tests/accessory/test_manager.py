@@ -368,3 +368,21 @@ async def test_a_reset_does_not_publish_for_an_entry_that_is_being_unloaded(
 
     assert mock_accessory_driver.async_start.await_count == 1
     assert manager.status == EMPTY
+
+
+async def test_nobody_is_told_that_home_assistant_stops(
+    manager, mock_camera_accessory, mock_data_stream_server
+):
+    before = manager.status
+    told = []
+    manager.async_add_status_listener(lambda: told.append(manager.status))
+    mock_data_stream_server.async_stop.side_effect = (
+        mock_camera_accessory.set_status_changed_callback.call_args.args[0]
+    )
+
+    await manager.async_shut_down()
+
+    mock_data_stream_server.async_stop.assert_awaited_once()
+    assert told == []
+    # A setup that goes on reads it for the first state of its entities.
+    assert manager.status == before != EMPTY

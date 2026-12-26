@@ -87,6 +87,8 @@ class HomeKitSecureVideoAccessoryManager:
         self._version = version
         self._lock = asyncio.Lock()
         self._released = False
+        self._publishing: asyncio.Timeout | None = None
+        self._final_status: HomeKitSecureVideoAccessoryStatus | None = None
         self._driver: HomeKitSecureVideoAccessoryDriver | None = None
         self._driver_started = False
         self._accessory: HomeKitSecureVideoCameraAccessory | None = None
@@ -99,7 +101,9 @@ class HomeKitSecureVideoAccessoryManager:
 
     @property
     def status(self) -> HomeKitSecureVideoAccessoryStatus:
-        """Return the current status of the published accessory."""
+        """Return the current status, or the last one while Home Assistant stops."""
+        if self._final_status is not None:
+            return self._final_status
         driver = self._driver
         accessory = self._accessory
         if driver is None or accessory is None:
@@ -169,6 +173,22 @@ class HomeKitSecureVideoAccessoryManager:
         async_clear_issues(self._hass, self._entry.entry_id)
         self._notify_status_listeners()
 
+    async def async_shut_down(self) -> None:
+        """
+        Withdraw the accessory because Home Assistant is stopping.
+
+        Nobody is told: the accessory is still paired and comes back with the next
+        start, and the states and issues of the entry are kept until then. An
+        accessory that is still being published is called off, since nobody waits
+        for it any more.
+        """
+        self._final_status = self.status
+        self._released = True
+        if self._publishing is not None:
+            self._publishing.reschedule(self._hass.loop.time())
+        async with self._lock:
+            await self._async_withdraw()
+
     async def async_reset_pairing(self) -> None:
         """
         Drop every pairing and publish the accessory again, ready to pair.
@@ -217,10 +237,14 @@ class HomeKitSecureVideoAccessoryManager:
         of both.
         """
         try:
-            await self._async_build_and_start()
+            # Without a limit of its own: it is there for the stop to bring forward.
+            async with asyncio.timeout(None) as self._publishing:
+                await self._async_build_and_start()
         except BaseException:
+            self._publishing = None
             await self._async_withdraw()
             raise
+        self._publishing = None
 
     async def _async_build_and_start(self) -> None:
         """Build the driver and the accessory, and start them."""
@@ -351,6 +375,8 @@ class HomeKitSecureVideoAccessoryManager:
         )
 
     def _notify_status_listeners(self) -> None:
-        """Fire every registered status listener."""
+        """Fire every registered status listener, unless Home Assistant is stopping."""
+        if self._final_status is not None:
+            return
         for listener in list(self._status_listeners):
             listener()
