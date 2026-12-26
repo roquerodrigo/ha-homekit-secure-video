@@ -3,9 +3,16 @@
 from typing import TYPE_CHECKING, cast
 
 from homeassistant.components.diagnostics import async_redact_data
+from homeassistant.config_entries import ConfigEntryState
 from homeassistant.exceptions import HomeAssistantError
 
-from .const import CONF_PAIRING_CODE
+from .const import (
+    CONF_CAMERA_ENTITY_ID,
+    CONF_DOORBELL_ENTITY_ID,
+    CONF_MOTION_ENTITY_ID,
+    CONF_PAIRING_CODE,
+    CONF_SETUP_ID,
+)
 from .storage import encode_source_profile
 
 if TYPE_CHECKING:
@@ -20,7 +27,18 @@ if TYPE_CHECKING:
         JsonObject,
     )
 
-TO_REDACT: frozenset[str] = frozenset({CONF_PAIRING_CODE})
+# The code and the setup id are enough to pair with the accessory, and the ids of
+# the entities name the rooms and the people of the house. The title of the entry
+# is the name of the camera, so it is left out.
+TO_REDACT: frozenset[str] = frozenset(
+    {
+        CONF_CAMERA_ENTITY_ID,
+        CONF_DOORBELL_ENTITY_ID,
+        CONF_MOTION_ENTITY_ID,
+        CONF_PAIRING_CODE,
+        CONF_SETUP_ID,
+    }
+)
 
 
 async def async_get_config_entry_diagnostics(
@@ -30,7 +48,6 @@ async def async_get_config_entry_diagnostics(
     """Return diagnostics for a config entry."""
     payload: HomeKitSecureVideoDiagnosticsPayload = {
         "entry": {
-            "title": entry.title,
             "version": entry.version,
             "domain": entry.domain,
             "state": entry.state.value,
@@ -38,6 +55,9 @@ async def async_get_config_entry_diagnostics(
             "options": dict(entry.options),
         }
     }
+    if entry.state is not ConfigEntryState.LOADED:
+        return payload
+
     manager = entry.runtime_data.accessory_manager
     payload["accessory"] = _describe_accessory(manager)
     payload["services"] = list(manager.published_services)

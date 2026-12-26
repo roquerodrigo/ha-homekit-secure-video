@@ -9,7 +9,6 @@ if TYPE_CHECKING:
 class HomeKitSecureVideoDiagnosticsEntry(TypedDict):
     """Entry section of the diagnostics dump."""
 
-    title: str
     version: int
     domain: str
     state: str
