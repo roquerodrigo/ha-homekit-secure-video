@@ -106,6 +106,24 @@ async def test_recording_comes_back_with_the_stream_of_the_camera(installation):
         await eventually(lambda: installation.ffmpeg.running)
 
 
+async def test_a_live_view_closed_while_opening_leaves_nothing(installation):
+    await installation.publish()
+    controller = Controller(installation.driver)
+    answer = _hold(installation)
+    session = controller.set_up_endpoints()
+    calls = installation.stream_source.await_count
+    controller.start_live_view(session)
+    await eventually(lambda: installation.stream_source.await_count > calls)
+
+    controller.stop_live_view(session)
+    await asyncio.sleep(0.05)
+    answer.set()
+    await asyncio.sleep(0.5)
+
+    assert installation.ffmpeg.running == []
+    assert controller.live_view_is_available
+
+
 async def test_a_failure_after_publishing_withdraws_the_accessory(hass, installation):
     with (
         patch(

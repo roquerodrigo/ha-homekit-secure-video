@@ -1,5 +1,6 @@
 """The live views of one camera."""
 
+import asyncio
 from typing import TYPE_CHECKING
 
 from ..const import LOGGER
@@ -36,6 +37,8 @@ class HomeKitSecureVideoLiveViews:
         self._changed = changed
         self._slot_freed = slot_freed
         self._views: dict[str, HomeKitSecureVideoLiveView] = {}
+        self._openings: dict[str, asyncio.Task[None]] = {}
+        self._stopped = False
 
     @property
     def is_any_running(self) -> bool:
@@ -47,25 +50,61 @@ class HomeKitSecureVideoLiveViews:
         session: HomeKitSecureVideoStreamSessionInfo,
         request: HomeKitSecureVideoStreamRequest,
     ) -> bool:
-        """Show the camera to a controller, and return whether it worked."""
+        """
+        Show the camera to a controller, and return whether it worked.
+
+        A view called off while it opened counts as opened: whoever called it off
+        is waiting for this answer to free the slot.
+        """
         session_id = str(session["id"])
-        await self._async_open_view(session_id, session["stream_idx"], request)
-        return session_id in self._views
+        # Another start of the session may have come first while this one waited.
+        while session_id in self._openings or session_id in self._views:
+            await self.async_close(session)
+        if self._stopped:
+            return False
+        opening = self._create_task(
+            self._async_open_view(session_id, session["stream_idx"], request),
+            "live view opening",
+        )
+        self._openings[session_id] = opening
+        try:
+            await asyncio.wait({opening})
+        except asyncio.CancelledError:
+            opening.cancel()
+            raise
+        finally:
+            del self._openings[session_id]
+        return opening.cancelled() or session_id in self._views
 
     async def async_close(self, session: HomeKitSecureVideoStreamSessionInfo) -> None:
-        """Stop showing the camera to a controller."""
+        """Stop showing the camera to a controller, even if it did not start yet."""
         session_id = str(session["id"])
+        await self._async_call_off(session_id)
         view = self._views.pop(session_id, None)
         if view is not None:
             await view.async_stop()
             self._changed()
 
     async def async_stop(self) -> None:
-        """End every view at once."""
+        """End every view at once, and refuse new ones."""
+        self._stopped = True
+        await asyncio.gather(*map(self._async_call_off, tuple(self._openings)))
         views = tuple(self._views.values())
         self._views.clear()
         for view in views:
             await view.async_stop()
+
+    async def _async_call_off(self, session_id: str) -> None:
+        """
+        Stop opening a view, and wait until the controller got its answer.
+
+        HAP-python takes the slot when ``async_open`` returns. Freed before that, it
+        would be taken for good. ``async_open`` waits for the task since it created
+        it, so it returns first; another start may then have come before this one.
+        """
+        while (opening := self._openings.get(session_id)) is not None:
+            opening.cancel()
+            await asyncio.wait({opening})
 
     async def _async_open_view(
         self,
