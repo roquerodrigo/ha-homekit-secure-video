@@ -20,8 +20,8 @@ def _entity_id(hass, platform, suffix=""):
 async def test_every_entity_belongs_to_the_entry_device(hass, setup_integration):
     device_registry = dr.async_get(hass)
     entity_registry = er.async_get(hass)
-    device = device_registry.async_get_device(
-        identifiers={(DOMAIN, setup_integration.entry_id)}
+    device = device_registry.async_get_device_by_identifier(
+        (DOMAIN, setup_integration.entry_id), setup_integration.entry_id
     )
 
     entries = er.async_entries_for_config_entry(

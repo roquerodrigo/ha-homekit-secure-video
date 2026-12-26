@@ -95,8 +95,8 @@ async def test_device_of_the_entry_cannot_be_deleted(hass, setup_integration):
     from custom_components.homekit_secure_video.const import DOMAIN
 
     registry = dr.async_get(hass)
-    device = registry.async_get_device(
-        identifiers={(DOMAIN, setup_integration.entry_id)}
+    device = registry.async_get_device_by_identifier(
+        (DOMAIN, setup_integration.entry_id), setup_integration.entry_id
     )
     assert device is not None
     assert not await async_remove_config_entry_device(hass, setup_integration, device)
@@ -125,7 +125,7 @@ async def test_an_old_entry_gets_a_pinned_pairing_identity(
     mock_camera_accessory,
     mock_data_stream_server,
 ):
-    from pytest_homeassistant_custom_component.common import MockConfigEntry
+    from pytest_homeassistant.common import MockConfigEntry
 
     from custom_components.homekit_secure_video.const import DOMAIN
 
@@ -155,7 +155,7 @@ async def test_migration_replaces_the_code_the_old_sensor_recorded(
     mock_camera_accessory,
     mock_data_stream_server,
 ):
-    from pytest_homeassistant_custom_component.common import MockConfigEntry
+    from pytest_homeassistant.common import MockConfigEntry
 
     from custom_components.homekit_secure_video.const import DOMAIN
 
@@ -191,7 +191,7 @@ async def test_migration_removes_the_pairing_code_sensor(
     mock_data_stream_server,
 ):
     from homeassistant.helpers import entity_registry as er
-    from pytest_homeassistant_custom_component.common import MockConfigEntry
+    from pytest_homeassistant.common import MockConfigEntry
 
     from custom_components.homekit_secure_video.const import DOMAIN
 

@@ -5,7 +5,7 @@ from __future__ import annotations
 import socket
 from typing import TYPE_CHECKING, cast
 
-import voluptuous as vol
+import probatio
 from homeassistant import config_entries
 from homeassistant.components.binary_sensor import BinarySensorDeviceClass
 from homeassistant.components.camera import CameraEntityFeature
@@ -44,7 +44,7 @@ def _camera_schema(
     *,
     include_reencode: bool = False,
     streaming_options: Mapping[str, object] | None = None,
-) -> vol.Schema:
+) -> probatio.Schema:
     """
     Build the camera selection schema, optionally pre-filled.
 
@@ -53,18 +53,18 @@ def _camera_schema(
     step, and it is stored in the entry options either way.
     """
     camera_default = (
-        default_config["camera_entity_id"] if default_config else vol.UNDEFINED
+        default_config["camera_entity_id"] if default_config else probatio.UNDEFINED
     )
     # The motion sensor is offered as a suggestion rather than a default:
     # a default would be re-applied on submit, making the field impossible
     # to clear.
-    motion_marker = vol.Optional(
+    motion_marker = probatio.Optional(
         CONF_MOTION_ENTITY_ID,
         description={"suggested_value": default_config.get("motion_entity_id")}
         if default_config
         else None,
     )
-    doorbell_marker = vol.Optional(
+    doorbell_marker = probatio.Optional(
         CONF_DOORBELL_ENTITY_ID,
         description={"suggested_value": default_config.get(CONF_DOORBELL_ENTITY_ID)}
         if default_config
@@ -75,8 +75,8 @@ def _camera_schema(
         if default_config
         else DEFAULT_ALWAYS_ON_MOTION
     )
-    fields: dict[vol.Marker, object] = {
-        vol.Required(
+    fields: dict[probatio.Marker, object] = {
+        probatio.Required(
             CONF_CAMERA_ENTITY_ID, default=camera_default
         ): selector.EntitySelector(
             selector.EntitySelectorConfig(domain=Platform.CAMERA),
@@ -90,7 +90,7 @@ def _camera_schema(
         doorbell_marker: selector.EntitySelector(
             selector.EntitySelectorConfig(domain=Platform.BINARY_SENSOR)
         ),
-        vol.Optional(
+        probatio.Optional(
             CONF_ALWAYS_ON_MOTION, default=always_on_default
         ): selector.BooleanSelector(),
     }
@@ -100,12 +100,12 @@ def _camera_schema(
             if default_config
             else DEFAULT_REENCODE
         )
-        fields[vol.Optional(CONF_REENCODE, default=reencode_default)] = (
+        fields[probatio.Optional(CONF_REENCODE, default=reencode_default)] = (
             selector.BooleanSelector()
         )
     if streaming_options is not None:
         fields.update(streaming_options_fields(streaming_options))
-    return vol.Schema(fields)
+    return probatio.Schema(fields)
 
 
 def _split_streaming_options(
