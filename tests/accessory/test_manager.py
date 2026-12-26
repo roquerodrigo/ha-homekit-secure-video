@@ -197,6 +197,7 @@ async def test_a_driver_that_never_started_is_taken_apart_by_hand(
     is_listening,
 ):
     mock_accessory_driver.async_start.side_effect = OSError("in use")
+    mock_accessory_driver.mdns_service_info = None
     if not is_listening:
         mock_accessory_driver.http_server.server = None
 
@@ -337,6 +338,7 @@ async def test_a_reset_that_cannot_republish_hands_over_to_a_reload(
     hass, config_entry, manager, mock_accessory_driver
 ):
     mock_accessory_driver.async_start.side_effect = OSError("in use")
+    mock_accessory_driver.mdns_service_info = None
 
     with (
         patch.object(hass.config_entries, "async_schedule_reload") as reload,
