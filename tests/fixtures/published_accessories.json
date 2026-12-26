@@ -1,0 +1,601 @@
+{
+"motion_and_doorbell": {
+"hash": "5f7b7fb4522a47200fba5253cf9c7df358e290f410c43ea9380af02edb96ac91e39549af8c42339e9ca2df3cb8408e2e42d398cf98ca109a14c2b6b90b3614b6",
+"accessory":
+  {"aid": 1, "services": [
+    {"iid": 1, "type": "3E", "characteristics": [
+        {"iid": 2, "type": "14", "perms": ["pw"], "format": "bool"},
+        {"iid": 3, "type": "20", "perms": ["pr"], "format": "string", "value": "Home Assistant"},
+        {"iid": 4, "type": "21", "perms": ["pr"], "format": "string", "value": "HomeKit Secure Video Camera"},
+        {"iid": 5, "type": "23", "perms": ["pr"], "format": "string", "value": "Porch"},
+        {"iid": 6, "type": "30", "perms": ["pr"], "format": "string", "value": "camera.porch"},
+        {"iid": 7, "type": "52", "perms": ["pr"], "format": "string"}
+    ]},
+    {"iid": 8, "type": "112", "characteristics": [
+        {"iid": 9, "type": "119", "perms": ["pr", "pw", "ev"], "format": "uint8", "unit": "percentage", "maxValue": 100, "minValue": 0, "minStep": 1, "value": 0},
+        {"iid": 10, "type": "11A", "perms": ["pr", "pw", "ev"], "format": "bool", "value": false}
+    ]},
+    {"iid": 11, "type": "110", "characteristics": [
+        {"iid": 12, "type": "114", "perms": ["pr"], "format": "tlv8", "value": "AVoBAQACDwMBAAEBAQIBAAIBAQIBAgMMAQKABwICOAQDAhQAAwwBAgAFAgLQAgMCFAADDAECwAMCAhwCAwIUAAMMAQKAAgICaAEDAhQAAwwBAkABAgLwAAMCDwA="},
+        {"iid": 13, "type": "115", "perms": ["pr"], "format": "tlv8", "value": "AQ4BAQMCCQEBAQIBAAMBAAEOAQEDAgkBAQECAQADAQEBDgEBAwIJAQEBAgEAAwECAgEA"},
+        {"iid": 14, "type": "116", "perms": ["pr"], "format": "tlv8", "value": "AgEA"},
+        {"iid": 15, "type": "117", "perms": ["pr", "pw"], "format": "tlv8", "value": ""},
+        {"iid": 16, "type": "120", "perms": ["pr", "ev"], "format": "tlv8", "value": "AQEA"},
+        {"iid": 17, "type": "118", "perms": ["pr", "pw"], "format": "tlv8", "value": ""},
+        {"iid": 18, "type": "B0", "perms": ["pr", "pw", "ev"], "format": "uint8", "valid-values": [0, 1], "value": 1}
+    ]},
+    {"iid": 19, "type": "110", "characteristics": [
+        {"iid": 20, "type": "114", "perms": ["pr"], "format": "tlv8", "value": "AVoBAQACDwMBAAEBAQIBAAIBAQIBAgMMAQKABwICOAQDAhQAAwwBAgAFAgLQAgMCFAADDAECwAMCAhwCAwIUAAMMAQKAAgICaAEDAhQAAwwBAkABAgLwAAMCDwA="},
+        {"iid": 21, "type": "115", "perms": ["pr"], "format": "tlv8", "value": "AQ4BAQMCCQEBAQIBAAMBAAEOAQEDAgkBAQECAQADAQEBDgEBAwIJAQEBAgEAAwECAgEA"},
+        {"iid": 22, "type": "116", "perms": ["pr"], "format": "tlv8", "value": "AgEA"},
+        {"iid": 23, "type": "117", "perms": ["pr", "pw"], "format": "tlv8", "value": ""},
+        {"iid": 24, "type": "120", "perms": ["pr", "ev"], "format": "tlv8", "value": "AQEA"},
+        {"iid": 25, "type": "118", "perms": ["pr", "pw"], "format": "tlv8", "value": ""},
+        {"iid": 26, "type": "B0", "perms": ["pr", "pw", "ev"], "format": "uint8", "valid-values": [0, 1], "value": 1}
+    ]},
+    {"iid": 27, "type": "110", "characteristics": [
+        {"iid": 28, "type": "114", "perms": ["pr"], "format": "tlv8", "value": "AVoBAQACDwMBAAEBAQIBAAIBAQIBAgMMAQKABwICOAQDAhQAAwwBAgAFAgLQAgMCFAADDAECwAMCAhwCAwIUAAMMAQKAAgICaAEDAhQAAwwBAkABAgLwAAMCDwA="},
+        {"iid": 29, "type": "115", "perms": ["pr"], "format": "tlv8", "value": "AQ4BAQMCCQEBAQIBAAMBAAEOAQEDAgkBAQECAQADAQEBDgEBAwIJAQEBAgEAAwECAgEA"},
+        {"iid": 30, "type": "116", "perms": ["pr"], "format": "tlv8", "value": "AgEA"},
+        {"iid": 31, "type": "117", "perms": ["pr", "pw"], "format": "tlv8", "value": ""},
+        {"iid": 32, "type": "120", "perms": ["pr", "ev"], "format": "tlv8", "value": "AQEA"},
+        {"iid": 33, "type": "118", "perms": ["pr", "pw"], "format": "tlv8", "value": ""},
+        {"iid": 34, "type": "B0", "perms": ["pr", "pw", "ev"], "format": "uint8", "valid-values": [0, 1], "value": 1}
+    ]},
+    {"iid": 35, "type": "110", "characteristics": [
+        {"iid": 36, "type": "114", "perms": ["pr"], "format": "tlv8", "value": "AVoBAQACDwMBAAEBAQIBAAIBAQIBAgMMAQKABwICOAQDAhQAAwwBAgAFAgLQAgMCFAADDAECwAMCAhwCAwIUAAMMAQKAAgICaAEDAhQAAwwBAkABAgLwAAMCDwA="},
+        {"iid": 37, "type": "115", "perms": ["pr"], "format": "tlv8", "value": "AQ4BAQMCCQEBAQIBAAMBAAEOAQEDAgkBAQECAQADAQEBDgEBAwIJAQEBAgEAAwECAgEA"},
+        {"iid": 38, "type": "116", "perms": ["pr"], "format": "tlv8", "value": "AgEA"},
+        {"iid": 39, "type": "117", "perms": ["pr", "pw"], "format": "tlv8", "value": ""},
+        {"iid": 40, "type": "120", "perms": ["pr", "ev"], "format": "tlv8", "value": "AQEA"},
+        {"iid": 41, "type": "118", "perms": ["pr", "pw"], "format": "tlv8", "value": ""},
+        {"iid": 42, "type": "B0", "perms": ["pr", "pw", "ev"], "format": "uint8", "valid-values": [0, 1], "value": 1}
+    ]},
+    {"iid": 43, "type": "110", "characteristics": [
+        {"iid": 44, "type": "114", "perms": ["pr"], "format": "tlv8", "value": "AVoBAQACDwMBAAEBAQIBAAIBAQIBAgMMAQKABwICOAQDAhQAAwwBAgAFAgLQAgMCFAADDAECwAMCAhwCAwIUAAMMAQKAAgICaAEDAhQAAwwBAkABAgLwAAMCDwA="},
+        {"iid": 45, "type": "115", "perms": ["pr"], "format": "tlv8", "value": "AQ4BAQMCCQEBAQIBAAMBAAEOAQEDAgkBAQECAQADAQEBDgEBAwIJAQEBAgEAAwECAgEA"},
+        {"iid": 46, "type": "116", "perms": ["pr"], "format": "tlv8", "value": "AgEA"},
+        {"iid": 47, "type": "117", "perms": ["pr", "pw"], "format": "tlv8", "value": ""},
+        {"iid": 48, "type": "120", "perms": ["pr", "ev"], "format": "tlv8", "value": "AQEA"},
+        {"iid": 49, "type": "118", "perms": ["pr", "pw"], "format": "tlv8", "value": ""},
+        {"iid": 50, "type": "B0", "perms": ["pr", "pw", "ev"], "format": "uint8", "valid-values": [0, 1], "value": 1}
+    ]},
+    {"iid": 51, "type": "110", "characteristics": [
+        {"iid": 52, "type": "114", "perms": ["pr"], "format": "tlv8", "value": "AVoBAQACDwMBAAEBAQIBAAIBAQIBAgMMAQKABwICOAQDAhQAAwwBAgAFAgLQAgMCFAADDAECwAMCAhwCAwIUAAMMAQKAAgICaAEDAhQAAwwBAkABAgLwAAMCDwA="},
+        {"iid": 53, "type": "115", "perms": ["pr"], "format": "tlv8", "value": "AQ4BAQMCCQEBAQIBAAMBAAEOAQEDAgkBAQECAQADAQEBDgEBAwIJAQEBAgEAAwECAgEA"},
+        {"iid": 54, "type": "116", "perms": ["pr"], "format": "tlv8", "value": "AgEA"},
+        {"iid": 55, "type": "117", "perms": ["pr", "pw"], "format": "tlv8", "value": ""},
+        {"iid": 56, "type": "120", "perms": ["pr", "ev"], "format": "tlv8", "value": "AQEA"},
+        {"iid": 57, "type": "118", "perms": ["pr", "pw"], "format": "tlv8", "value": ""},
+        {"iid": 58, "type": "B0", "perms": ["pr", "pw", "ev"], "format": "uint8", "valid-values": [0, 1], "value": 1}
+    ]},
+    {"iid": 59, "type": "110", "characteristics": [
+        {"iid": 60, "type": "114", "perms": ["pr"], "format": "tlv8", "value": "AVoBAQACDwMBAAEBAQIBAAIBAQIBAgMMAQKABwICOAQDAhQAAwwBAgAFAgLQAgMCFAADDAECwAMCAhwCAwIUAAMMAQKAAgICaAEDAhQAAwwBAkABAgLwAAMCDwA="},
+        {"iid": 61, "type": "115", "perms": ["pr"], "format": "tlv8", "value": "AQ4BAQMCCQEBAQIBAAMBAAEOAQEDAgkBAQECAQADAQEBDgEBAwIJAQEBAgEAAwECAgEA"},
+        {"iid": 62, "type": "116", "perms": ["pr"], "format": "tlv8", "value": "AgEA"},
+        {"iid": 63, "type": "117", "perms": ["pr", "pw"], "format": "tlv8", "value": ""},
+        {"iid": 64, "type": "120", "perms": ["pr", "ev"], "format": "tlv8", "value": "AQEA"},
+        {"iid": 65, "type": "118", "perms": ["pr", "pw"], "format": "tlv8", "value": ""},
+        {"iid": 66, "type": "B0", "perms": ["pr", "pw", "ev"], "format": "uint8", "valid-values": [0, 1], "value": 1}
+    ]},
+    {"iid": 67, "type": "110", "characteristics": [
+        {"iid": 68, "type": "114", "perms": ["pr"], "format": "tlv8", "value": "AVoBAQACDwMBAAEBAQIBAAIBAQIBAgMMAQKABwICOAQDAhQAAwwBAgAFAgLQAgMCFAADDAECwAMCAhwCAwIUAAMMAQKAAgICaAEDAhQAAwwBAkABAgLwAAMCDwA="},
+        {"iid": 69, "type": "115", "perms": ["pr"], "format": "tlv8", "value": "AQ4BAQMCCQEBAQIBAAMBAAEOAQEDAgkBAQECAQADAQEBDgEBAwIJAQEBAgEAAwECAgEA"},
+        {"iid": 70, "type": "116", "perms": ["pr"], "format": "tlv8", "value": "AgEA"},
+        {"iid": 71, "type": "117", "perms": ["pr", "pw"], "format": "tlv8", "value": ""},
+        {"iid": 72, "type": "120", "perms": ["pr", "ev"], "format": "tlv8", "value": "AQEA"},
+        {"iid": 73, "type": "118", "perms": ["pr", "pw"], "format": "tlv8", "value": ""},
+        {"iid": 74, "type": "B0", "perms": ["pr", "pw", "ev"], "format": "uint8", "valid-values": [0, 1], "value": 1}
+    ]},
+    {"iid": 75, "type": "A2", "characteristics": [
+        {"iid": 76, "type": "37", "perms": ["pr"], "format": "string", "description": "Version", "value": "1.1.0"}
+    ]},
+    {"iid": 85, "type": "85", "characteristics": [
+        {"iid": 86, "type": "22", "perms": ["pr", "ev"], "format": "bool", "value": false},
+        {"iid": 87, "type": "75", "perms": ["pr", "ev"], "format": "bool", "value": true}
+    ]},
+    {"iid": 88, "type": "129", "characteristics": [
+        {"iid": 89, "type": "131", "perms": ["pr", "pw", "wr"], "format": "tlv8", "description": "Setup Data Stream Transport", "value": ""},
+        {"iid": 90, "type": "130", "perms": ["pr"], "format": "tlv8", "description": "Supported Data Stream Transport Configuration", "value": "AQMBAQA="},
+        {"iid": 91, "type": "37", "perms": ["pr"], "format": "string", "description": "Version", "value": "1.0"}
+    ]},
+    {"iid": 92, "type": "21A", "characteristics": [
+        {"iid": 93, "type": "223", "perms": ["pr", "pw", "ev"], "format": "uint8", "description": "EventSnapshotsActive", "valid-values": [0, 1], "value": 1},
+        {"iid": 94, "type": "21B", "perms": ["pr", "pw", "ev"], "format": "uint8", "description": "HomeKitCameraActive", "valid-values": [0, 1], "value": 1},
+        {"iid": 95, "type": "225", "perms": ["pr", "pw", "ev"], "format": "uint8", "description": "PeriodicSnapshotsActive", "valid-values": [0, 1], "value": 1},
+        {"iid": 96, "type": "21D", "perms": ["pr", "pw", "ev"], "format": "bool", "description": "CameraOperatingModeIndicator", "value": true}
+    ]},
+    {"iid": 97, "type": "204", "linked": [88, 85], "characteristics": [
+        {"iid": 98, "type": "B0", "perms": ["pr", "pw", "ev"], "format": "uint8", "description": "Active", "valid-values": [0, 1], "value": 0},
+        {"iid": 99, "type": "226", "perms": ["pr", "pw", "ev"], "format": "uint8", "description": "RecordingAudioActive", "valid-values": [0, 1], "value": 1},
+        {"iid": 100, "type": "205", "perms": ["pr", "ev"], "format": "tlv8", "description": "SupportedCameraRecordingConfiguration", "value": "AQSgDwAAAggBAAAAAAAAAAMLAQEAAgYBBKAPAAA="},
+        {"iid": 101, "type": "206", "perms": ["pr", "ev"], "format": "tlv8", "description": "SupportedVideoRecordingConfiguration", "value": "ASsBAQACDAEBAQIBAAIBAQIBAgMLAQIABQIC0AIDAQ8DCwECgAcCAjgEAwEP"},
+        {"iid": 102, "type": "207", "perms": ["pr", "ev"], "format": "tlv8", "description": "SupportedAudioRecordingConfiguration", "value": "AQ4BAQACCQEBAQIBAAMBAw=="},
+        {"iid": 103, "type": "209", "perms": ["pr", "pw", "ev"], "format": "tlv8", "description": "SelectedCameraRecordingConfiguration", "value": ""}
+    ]},
+    {"iid": 104, "type": "121", "characteristics": [
+        {"iid": 105, "type": "73", "perms": ["pr", "ev"], "format": "uint8", "valid-values": [0, 1, 2], "value": null}
+    ]}
+  ]}
+},
+"motion_only": {
+"hash": "d36ece2fde3e36fd2e0bb41907c8d5d5c6fb392998a2c3e1fde723809fd97a003d3b1e98ad690c7fb6123fa43b015096a4f9d1313b6b02d6c7df467f9fb50311",
+"accessory":
+  {"aid": 1, "services": [
+    {"iid": 1, "type": "3E", "characteristics": [
+        {"iid": 2, "type": "14", "perms": ["pw"], "format": "bool"},
+        {"iid": 3, "type": "20", "perms": ["pr"], "format": "string", "value": "Home Assistant"},
+        {"iid": 4, "type": "21", "perms": ["pr"], "format": "string", "value": "HomeKit Secure Video Camera"},
+        {"iid": 5, "type": "23", "perms": ["pr"], "format": "string", "value": "Porch"},
+        {"iid": 6, "type": "30", "perms": ["pr"], "format": "string", "value": "camera.porch"},
+        {"iid": 7, "type": "52", "perms": ["pr"], "format": "string"}
+    ]},
+    {"iid": 8, "type": "112", "characteristics": [
+        {"iid": 9, "type": "119", "perms": ["pr", "pw", "ev"], "format": "uint8", "unit": "percentage", "maxValue": 100, "minValue": 0, "minStep": 1, "value": 0},
+        {"iid": 10, "type": "11A", "perms": ["pr", "pw", "ev"], "format": "bool", "value": false}
+    ]},
+    {"iid": 11, "type": "110", "characteristics": [
+        {"iid": 12, "type": "114", "perms": ["pr"], "format": "tlv8", "value": "AVoBAQACDwMBAAEBAQIBAAIBAQIBAgMMAQKABwICOAQDAhQAAwwBAgAFAgLQAgMCFAADDAECwAMCAhwCAwIUAAMMAQKAAgICaAEDAhQAAwwBAkABAgLwAAMCDwA="},
+        {"iid": 13, "type": "115", "perms": ["pr"], "format": "tlv8", "value": "AQ4BAQMCCQEBAQIBAAMBAAEOAQEDAgkBAQECAQADAQEBDgEBAwIJAQEBAgEAAwECAgEA"},
+        {"iid": 14, "type": "116", "perms": ["pr"], "format": "tlv8", "value": "AgEA"},
+        {"iid": 15, "type": "117", "perms": ["pr", "pw"], "format": "tlv8", "value": ""},
+        {"iid": 16, "type": "120", "perms": ["pr", "ev"], "format": "tlv8", "value": "AQEA"},
+        {"iid": 17, "type": "118", "perms": ["pr", "pw"], "format": "tlv8", "value": ""},
+        {"iid": 18, "type": "B0", "perms": ["pr", "pw", "ev"], "format": "uint8", "valid-values": [0, 1], "value": 1}
+    ]},
+    {"iid": 19, "type": "110", "characteristics": [
+        {"iid": 20, "type": "114", "perms": ["pr"], "format": "tlv8", "value": "AVoBAQACDwMBAAEBAQIBAAIBAQIBAgMMAQKABwICOAQDAhQAAwwBAgAFAgLQAgMCFAADDAECwAMCAhwCAwIUAAMMAQKAAgICaAEDAhQAAwwBAkABAgLwAAMCDwA="},
+        {"iid": 21, "type": "115", "perms": ["pr"], "format": "tlv8", "value": "AQ4BAQMCCQEBAQIBAAMBAAEOAQEDAgkBAQECAQADAQEBDgEBAwIJAQEBAgEAAwECAgEA"},
+        {"iid": 22, "type": "116", "perms": ["pr"], "format": "tlv8", "value": "AgEA"},
+        {"iid": 23, "type": "117", "perms": ["pr", "pw"], "format": "tlv8", "value": ""},
+        {"iid": 24, "type": "120", "perms": ["pr", "ev"], "format": "tlv8", "value": "AQEA"},
+        {"iid": 25, "type": "118", "perms": ["pr", "pw"], "format": "tlv8", "value": ""},
+        {"iid": 26, "type": "B0", "perms": ["pr", "pw", "ev"], "format": "uint8", "valid-values": [0, 1], "value": 1}
+    ]},
+    {"iid": 27, "type": "110", "characteristics": [
+        {"iid": 28, "type": "114", "perms": ["pr"], "format": "tlv8", "value": "AVoBAQACDwMBAAEBAQIBAAIBAQIBAgMMAQKABwICOAQDAhQAAwwBAgAFAgLQAgMCFAADDAECwAMCAhwCAwIUAAMMAQKAAgICaAEDAhQAAwwBAkABAgLwAAMCDwA="},
+        {"iid": 29, "type": "115", "perms": ["pr"], "format": "tlv8", "value": "AQ4BAQMCCQEBAQIBAAMBAAEOAQEDAgkBAQECAQADAQEBDgEBAwIJAQEBAgEAAwECAgEA"},
+        {"iid": 30, "type": "116", "perms": ["pr"], "format": "tlv8", "value": "AgEA"},
+        {"iid": 31, "type": "117", "perms": ["pr", "pw"], "format": "tlv8", "value": ""},
+        {"iid": 32, "type": "120", "perms": ["pr", "ev"], "format": "tlv8", "value": "AQEA"},
+        {"iid": 33, "type": "118", "perms": ["pr", "pw"], "format": "tlv8", "value": ""},
+        {"iid": 34, "type": "B0", "perms": ["pr", "pw", "ev"], "format": "uint8", "valid-values": [0, 1], "value": 1}
+    ]},
+    {"iid": 35, "type": "110", "characteristics": [
+        {"iid": 36, "type": "114", "perms": ["pr"], "format": "tlv8", "value": "AVoBAQACDwMBAAEBAQIBAAIBAQIBAgMMAQKABwICOAQDAhQAAwwBAgAFAgLQAgMCFAADDAECwAMCAhwCAwIUAAMMAQKAAgICaAEDAhQAAwwBAkABAgLwAAMCDwA="},
+        {"iid": 37, "type": "115", "perms": ["pr"], "format": "tlv8", "value": "AQ4BAQMCCQEBAQIBAAMBAAEOAQEDAgkBAQECAQADAQEBDgEBAwIJAQEBAgEAAwECAgEA"},
+        {"iid": 38, "type": "116", "perms": ["pr"], "format": "tlv8", "value": "AgEA"},
+        {"iid": 39, "type": "117", "perms": ["pr", "pw"], "format": "tlv8", "value": ""},
+        {"iid": 40, "type": "120", "perms": ["pr", "ev"], "format": "tlv8", "value": "AQEA"},
+        {"iid": 41, "type": "118", "perms": ["pr", "pw"], "format": "tlv8", "value": ""},
+        {"iid": 42, "type": "B0", "perms": ["pr", "pw", "ev"], "format": "uint8", "valid-values": [0, 1], "value": 1}
+    ]},
+    {"iid": 43, "type": "110", "characteristics": [
+        {"iid": 44, "type": "114", "perms": ["pr"], "format": "tlv8", "value": "AVoBAQACDwMBAAEBAQIBAAIBAQIBAgMMAQKABwICOAQDAhQAAwwBAgAFAgLQAgMCFAADDAECwAMCAhwCAwIUAAMMAQKAAgICaAEDAhQAAwwBAkABAgLwAAMCDwA="},
+        {"iid": 45, "type": "115", "perms": ["pr"], "format": "tlv8", "value": "AQ4BAQMCCQEBAQIBAAMBAAEOAQEDAgkBAQECAQADAQEBDgEBAwIJAQEBAgEAAwECAgEA"},
+        {"iid": 46, "type": "116", "perms": ["pr"], "format": "tlv8", "value": "AgEA"},
+        {"iid": 47, "type": "117", "perms": ["pr", "pw"], "format": "tlv8", "value": ""},
+        {"iid": 48, "type": "120", "perms": ["pr", "ev"], "format": "tlv8", "value": "AQEA"},
+        {"iid": 49, "type": "118", "perms": ["pr", "pw"], "format": "tlv8", "value": ""},
+        {"iid": 50, "type": "B0", "perms": ["pr", "pw", "ev"], "format": "uint8", "valid-values": [0, 1], "value": 1}
+    ]},
+    {"iid": 51, "type": "110", "characteristics": [
+        {"iid": 52, "type": "114", "perms": ["pr"], "format": "tlv8", "value": "AVoBAQACDwMBAAEBAQIBAAIBAQIBAgMMAQKABwICOAQDAhQAAwwBAgAFAgLQAgMCFAADDAECwAMCAhwCAwIUAAMMAQKAAgICaAEDAhQAAwwBAkABAgLwAAMCDwA="},
+        {"iid": 53, "type": "115", "perms": ["pr"], "format": "tlv8", "value": "AQ4BAQMCCQEBAQIBAAMBAAEOAQEDAgkBAQECAQADAQEBDgEBAwIJAQEBAgEAAwECAgEA"},
+        {"iid": 54, "type": "116", "perms": ["pr"], "format": "tlv8", "value": "AgEA"},
+        {"iid": 55, "type": "117", "perms": ["pr", "pw"], "format": "tlv8", "value": ""},
+        {"iid": 56, "type": "120", "perms": ["pr", "ev"], "format": "tlv8", "value": "AQEA"},
+        {"iid": 57, "type": "118", "perms": ["pr", "pw"], "format": "tlv8", "value": ""},
+        {"iid": 58, "type": "B0", "perms": ["pr", "pw", "ev"], "format": "uint8", "valid-values": [0, 1], "value": 1}
+    ]},
+    {"iid": 59, "type": "110", "characteristics": [
+        {"iid": 60, "type": "114", "perms": ["pr"], "format": "tlv8", "value": "AVoBAQACDwMBAAEBAQIBAAIBAQIBAgMMAQKABwICOAQDAhQAAwwBAgAFAgLQAgMCFAADDAECwAMCAhwCAwIUAAMMAQKAAgICaAEDAhQAAwwBAkABAgLwAAMCDwA="},
+        {"iid": 61, "type": "115", "perms": ["pr"], "format": "tlv8", "value": "AQ4BAQMCCQEBAQIBAAMBAAEOAQEDAgkBAQECAQADAQEBDgEBAwIJAQEBAgEAAwECAgEA"},
+        {"iid": 62, "type": "116", "perms": ["pr"], "format": "tlv8", "value": "AgEA"},
+        {"iid": 63, "type": "117", "perms": ["pr", "pw"], "format": "tlv8", "value": ""},
+        {"iid": 64, "type": "120", "perms": ["pr", "ev"], "format": "tlv8", "value": "AQEA"},
+        {"iid": 65, "type": "118", "perms": ["pr", "pw"], "format": "tlv8", "value": ""},
+        {"iid": 66, "type": "B0", "perms": ["pr", "pw", "ev"], "format": "uint8", "valid-values": [0, 1], "value": 1}
+    ]},
+    {"iid": 67, "type": "110", "characteristics": [
+        {"iid": 68, "type": "114", "perms": ["pr"], "format": "tlv8", "value": "AVoBAQACDwMBAAEBAQIBAAIBAQIBAgMMAQKABwICOAQDAhQAAwwBAgAFAgLQAgMCFAADDAECwAMCAhwCAwIUAAMMAQKAAgICaAEDAhQAAwwBAkABAgLwAAMCDwA="},
+        {"iid": 69, "type": "115", "perms": ["pr"], "format": "tlv8", "value": "AQ4BAQMCCQEBAQIBAAMBAAEOAQEDAgkBAQECAQADAQEBDgEBAwIJAQEBAgEAAwECAgEA"},
+        {"iid": 70, "type": "116", "perms": ["pr"], "format": "tlv8", "value": "AgEA"},
+        {"iid": 71, "type": "117", "perms": ["pr", "pw"], "format": "tlv8", "value": ""},
+        {"iid": 72, "type": "120", "perms": ["pr", "ev"], "format": "tlv8", "value": "AQEA"},
+        {"iid": 73, "type": "118", "perms": ["pr", "pw"], "format": "tlv8", "value": ""},
+        {"iid": 74, "type": "B0", "perms": ["pr", "pw", "ev"], "format": "uint8", "valid-values": [0, 1], "value": 1}
+    ]},
+    {"iid": 75, "type": "A2", "characteristics": [
+        {"iid": 76, "type": "37", "perms": ["pr"], "format": "string", "description": "Version", "value": "1.1.0"}
+    ]},
+    {"iid": 85, "type": "85", "characteristics": [
+        {"iid": 86, "type": "22", "perms": ["pr", "ev"], "format": "bool", "value": false},
+        {"iid": 87, "type": "75", "perms": ["pr", "ev"], "format": "bool", "value": true}
+    ]},
+    {"iid": 88, "type": "129", "characteristics": [
+        {"iid": 89, "type": "131", "perms": ["pr", "pw", "wr"], "format": "tlv8", "description": "Setup Data Stream Transport", "value": ""},
+        {"iid": 90, "type": "130", "perms": ["pr"], "format": "tlv8", "description": "Supported Data Stream Transport Configuration", "value": "AQMBAQA="},
+        {"iid": 91, "type": "37", "perms": ["pr"], "format": "string", "description": "Version", "value": "1.0"}
+    ]},
+    {"iid": 92, "type": "21A", "characteristics": [
+        {"iid": 93, "type": "223", "perms": ["pr", "pw", "ev"], "format": "uint8", "description": "EventSnapshotsActive", "valid-values": [0, 1], "value": 1},
+        {"iid": 94, "type": "21B", "perms": ["pr", "pw", "ev"], "format": "uint8", "description": "HomeKitCameraActive", "valid-values": [0, 1], "value": 1},
+        {"iid": 95, "type": "225", "perms": ["pr", "pw", "ev"], "format": "uint8", "description": "PeriodicSnapshotsActive", "valid-values": [0, 1], "value": 1},
+        {"iid": 96, "type": "21D", "perms": ["pr", "pw", "ev"], "format": "bool", "description": "CameraOperatingModeIndicator", "value": true}
+    ]},
+    {"iid": 97, "type": "204", "linked": [88, 85], "characteristics": [
+        {"iid": 98, "type": "B0", "perms": ["pr", "pw", "ev"], "format": "uint8", "description": "Active", "valid-values": [0, 1], "value": 0},
+        {"iid": 99, "type": "226", "perms": ["pr", "pw", "ev"], "format": "uint8", "description": "RecordingAudioActive", "valid-values": [0, 1], "value": 1},
+        {"iid": 100, "type": "205", "perms": ["pr", "ev"], "format": "tlv8", "description": "SupportedCameraRecordingConfiguration", "value": "AQSgDwAAAggBAAAAAAAAAAMLAQEAAgYBBKAPAAA="},
+        {"iid": 101, "type": "206", "perms": ["pr", "ev"], "format": "tlv8", "description": "SupportedVideoRecordingConfiguration", "value": "ASsBAQACDAEBAQIBAAIBAQIBAgMLAQIABQIC0AIDAQ8DCwECgAcCAjgEAwEP"},
+        {"iid": 102, "type": "207", "perms": ["pr", "ev"], "format": "tlv8", "description": "SupportedAudioRecordingConfiguration", "value": "AQ4BAQACCQEBAQIBAAMBAw=="},
+        {"iid": 103, "type": "209", "perms": ["pr", "pw", "ev"], "format": "tlv8", "description": "SelectedCameraRecordingConfiguration", "value": ""}
+    ]}
+  ]}
+},
+"no_trigger": {
+"hash": "c5ba22e15599fcb512bfbf7f1a67636214d8a465b2b9856ed0b8064434a0ae882f13cfbff7d53721a773d47c097156a70db60405e426c00b92904f5e212b2deb",
+"accessory":
+  {"aid": 1, "services": [
+    {"iid": 1, "type": "3E", "characteristics": [
+        {"iid": 2, "type": "14", "perms": ["pw"], "format": "bool"},
+        {"iid": 3, "type": "20", "perms": ["pr"], "format": "string", "value": "Home Assistant"},
+        {"iid": 4, "type": "21", "perms": ["pr"], "format": "string", "value": "HomeKit Secure Video Camera"},
+        {"iid": 5, "type": "23", "perms": ["pr"], "format": "string", "value": "Porch"},
+        {"iid": 6, "type": "30", "perms": ["pr"], "format": "string", "value": "camera.porch"},
+        {"iid": 7, "type": "52", "perms": ["pr"], "format": "string"}
+    ]},
+    {"iid": 8, "type": "112", "characteristics": [
+        {"iid": 9, "type": "119", "perms": ["pr", "pw", "ev"], "format": "uint8", "unit": "percentage", "maxValue": 100, "minValue": 0, "minStep": 1, "value": 0},
+        {"iid": 10, "type": "11A", "perms": ["pr", "pw", "ev"], "format": "bool", "value": false}
+    ]},
+    {"iid": 11, "type": "110", "characteristics": [
+        {"iid": 12, "type": "114", "perms": ["pr"], "format": "tlv8", "value": "AVoBAQACDwMBAAEBAQIBAAIBAQIBAgMMAQKABwICOAQDAhQAAwwBAgAFAgLQAgMCFAADDAECwAMCAhwCAwIUAAMMAQKAAgICaAEDAhQAAwwBAkABAgLwAAMCDwA="},
+        {"iid": 13, "type": "115", "perms": ["pr"], "format": "tlv8", "value": "AQ4BAQMCCQEBAQIBAAMBAAEOAQEDAgkBAQECAQADAQEBDgEBAwIJAQEBAgEAAwECAgEA"},
+        {"iid": 14, "type": "116", "perms": ["pr"], "format": "tlv8", "value": "AgEA"},
+        {"iid": 15, "type": "117", "perms": ["pr", "pw"], "format": "tlv8", "value": ""},
+        {"iid": 16, "type": "120", "perms": ["pr", "ev"], "format": "tlv8", "value": "AQEA"},
+        {"iid": 17, "type": "118", "perms": ["pr", "pw"], "format": "tlv8", "value": ""},
+        {"iid": 18, "type": "B0", "perms": ["pr", "pw", "ev"], "format": "uint8", "valid-values": [0, 1], "value": 1}
+    ]},
+    {"iid": 19, "type": "110", "characteristics": [
+        {"iid": 20, "type": "114", "perms": ["pr"], "format": "tlv8", "value": "AVoBAQACDwMBAAEBAQIBAAIBAQIBAgMMAQKABwICOAQDAhQAAwwBAgAFAgLQAgMCFAADDAECwAMCAhwCAwIUAAMMAQKAAgICaAEDAhQAAwwBAkABAgLwAAMCDwA="},
+        {"iid": 21, "type": "115", "perms": ["pr"], "format": "tlv8", "value": "AQ4BAQMCCQEBAQIBAAMBAAEOAQEDAgkBAQECAQADAQEBDgEBAwIJAQEBAgEAAwECAgEA"},
+        {"iid": 22, "type": "116", "perms": ["pr"], "format": "tlv8", "value": "AgEA"},
+        {"iid": 23, "type": "117", "perms": ["pr", "pw"], "format": "tlv8", "value": ""},
+        {"iid": 24, "type": "120", "perms": ["pr", "ev"], "format": "tlv8", "value": "AQEA"},
+        {"iid": 25, "type": "118", "perms": ["pr", "pw"], "format": "tlv8", "value": ""},
+        {"iid": 26, "type": "B0", "perms": ["pr", "pw", "ev"], "format": "uint8", "valid-values": [0, 1], "value": 1}
+    ]},
+    {"iid": 27, "type": "110", "characteristics": [
+        {"iid": 28, "type": "114", "perms": ["pr"], "format": "tlv8", "value": "AVoBAQACDwMBAAEBAQIBAAIBAQIBAgMMAQKABwICOAQDAhQAAwwBAgAFAgLQAgMCFAADDAECwAMCAhwCAwIUAAMMAQKAAgICaAEDAhQAAwwBAkABAgLwAAMCDwA="},
+        {"iid": 29, "type": "115", "perms": ["pr"], "format": "tlv8", "value": "AQ4BAQMCCQEBAQIBAAMBAAEOAQEDAgkBAQECAQADAQEBDgEBAwIJAQEBAgEAAwECAgEA"},
+        {"iid": 30, "type": "116", "perms": ["pr"], "format": "tlv8", "value": "AgEA"},
+        {"iid": 31, "type": "117", "perms": ["pr", "pw"], "format": "tlv8", "value": ""},
+        {"iid": 32, "type": "120", "perms": ["pr", "ev"], "format": "tlv8", "value": "AQEA"},
+        {"iid": 33, "type": "118", "perms": ["pr", "pw"], "format": "tlv8", "value": ""},
+        {"iid": 34, "type": "B0", "perms": ["pr", "pw", "ev"], "format": "uint8", "valid-values": [0, 1], "value": 1}
+    ]},
+    {"iid": 35, "type": "110", "characteristics": [
+        {"iid": 36, "type": "114", "perms": ["pr"], "format": "tlv8", "value": "AVoBAQACDwMBAAEBAQIBAAIBAQIBAgMMAQKABwICOAQDAhQAAwwBAgAFAgLQAgMCFAADDAECwAMCAhwCAwIUAAMMAQKAAgICaAEDAhQAAwwBAkABAgLwAAMCDwA="},
+        {"iid": 37, "type": "115", "perms": ["pr"], "format": "tlv8", "value": "AQ4BAQMCCQEBAQIBAAMBAAEOAQEDAgkBAQECAQADAQEBDgEBAwIJAQEBAgEAAwECAgEA"},
+        {"iid": 38, "type": "116", "perms": ["pr"], "format": "tlv8", "value": "AgEA"},
+        {"iid": 39, "type": "117", "perms": ["pr", "pw"], "format": "tlv8", "value": ""},
+        {"iid": 40, "type": "120", "perms": ["pr", "ev"], "format": "tlv8", "value": "AQEA"},
+        {"iid": 41, "type": "118", "perms": ["pr", "pw"], "format": "tlv8", "value": ""},
+        {"iid": 42, "type": "B0", "perms": ["pr", "pw", "ev"], "format": "uint8", "valid-values": [0, 1], "value": 1}
+    ]},
+    {"iid": 43, "type": "110", "characteristics": [
+        {"iid": 44, "type": "114", "perms": ["pr"], "format": "tlv8", "value": "AVoBAQACDwMBAAEBAQIBAAIBAQIBAgMMAQKABwICOAQDAhQAAwwBAgAFAgLQAgMCFAADDAECwAMCAhwCAwIUAAMMAQKAAgICaAEDAhQAAwwBAkABAgLwAAMCDwA="},
+        {"iid": 45, "type": "115", "perms": ["pr"], "format": "tlv8", "value": "AQ4BAQMCCQEBAQIBAAMBAAEOAQEDAgkBAQECAQADAQEBDgEBAwIJAQEBAgEAAwECAgEA"},
+        {"iid": 46, "type": "116", "perms": ["pr"], "format": "tlv8", "value": "AgEA"},
+        {"iid": 47, "type": "117", "perms": ["pr", "pw"], "format": "tlv8", "value": ""},
+        {"iid": 48, "type": "120", "perms": ["pr", "ev"], "format": "tlv8", "value": "AQEA"},
+        {"iid": 49, "type": "118", "perms": ["pr", "pw"], "format": "tlv8", "value": ""},
+        {"iid": 50, "type": "B0", "perms": ["pr", "pw", "ev"], "format": "uint8", "valid-values": [0, 1], "value": 1}
+    ]},
+    {"iid": 51, "type": "110", "characteristics": [
+        {"iid": 52, "type": "114", "perms": ["pr"], "format": "tlv8", "value": "AVoBAQACDwMBAAEBAQIBAAIBAQIBAgMMAQKABwICOAQDAhQAAwwBAgAFAgLQAgMCFAADDAECwAMCAhwCAwIUAAMMAQKAAgICaAEDAhQAAwwBAkABAgLwAAMCDwA="},
+        {"iid": 53, "type": "115", "perms": ["pr"], "format": "tlv8", "value": "AQ4BAQMCCQEBAQIBAAMBAAEOAQEDAgkBAQECAQADAQEBDgEBAwIJAQEBAgEAAwECAgEA"},
+        {"iid": 54, "type": "116", "perms": ["pr"], "format": "tlv8", "value": "AgEA"},
+        {"iid": 55, "type": "117", "perms": ["pr", "pw"], "format": "tlv8", "value": ""},
+        {"iid": 56, "type": "120", "perms": ["pr", "ev"], "format": "tlv8", "value": "AQEA"},
+        {"iid": 57, "type": "118", "perms": ["pr", "pw"], "format": "tlv8", "value": ""},
+        {"iid": 58, "type": "B0", "perms": ["pr", "pw", "ev"], "format": "uint8", "valid-values": [0, 1], "value": 1}
+    ]},
+    {"iid": 59, "type": "110", "characteristics": [
+        {"iid": 60, "type": "114", "perms": ["pr"], "format": "tlv8", "value": "AVoBAQACDwMBAAEBAQIBAAIBAQIBAgMMAQKABwICOAQDAhQAAwwBAgAFAgLQAgMCFAADDAECwAMCAhwCAwIUAAMMAQKAAgICaAEDAhQAAwwBAkABAgLwAAMCDwA="},
+        {"iid": 61, "type": "115", "perms": ["pr"], "format": "tlv8", "value": "AQ4BAQMCCQEBAQIBAAMBAAEOAQEDAgkBAQECAQADAQEBDgEBAwIJAQEBAgEAAwECAgEA"},
+        {"iid": 62, "type": "116", "perms": ["pr"], "format": "tlv8", "value": "AgEA"},
+        {"iid": 63, "type": "117", "perms": ["pr", "pw"], "format": "tlv8", "value": ""},
+        {"iid": 64, "type": "120", "perms": ["pr", "ev"], "format": "tlv8", "value": "AQEA"},
+        {"iid": 65, "type": "118", "perms": ["pr", "pw"], "format": "tlv8", "value": ""},
+        {"iid": 66, "type": "B0", "perms": ["pr", "pw", "ev"], "format": "uint8", "valid-values": [0, 1], "value": 1}
+    ]},
+    {"iid": 67, "type": "110", "characteristics": [
+        {"iid": 68, "type": "114", "perms": ["pr"], "format": "tlv8", "value": "AVoBAQACDwMBAAEBAQIBAAIBAQIBAgMMAQKABwICOAQDAhQAAwwBAgAFAgLQAgMCFAADDAECwAMCAhwCAwIUAAMMAQKAAgICaAEDAhQAAwwBAkABAgLwAAMCDwA="},
+        {"iid": 69, "type": "115", "perms": ["pr"], "format": "tlv8", "value": "AQ4BAQMCCQEBAQIBAAMBAAEOAQEDAgkBAQECAQADAQEBDgEBAwIJAQEBAgEAAwECAgEA"},
+        {"iid": 70, "type": "116", "perms": ["pr"], "format": "tlv8", "value": "AgEA"},
+        {"iid": 71, "type": "117", "perms": ["pr", "pw"], "format": "tlv8", "value": ""},
+        {"iid": 72, "type": "120", "perms": ["pr", "ev"], "format": "tlv8", "value": "AQEA"},
+        {"iid": 73, "type": "118", "perms": ["pr", "pw"], "format": "tlv8", "value": ""},
+        {"iid": 74, "type": "B0", "perms": ["pr", "pw", "ev"], "format": "uint8", "valid-values": [0, 1], "value": 1}
+    ]},
+    {"iid": 75, "type": "A2", "characteristics": [
+        {"iid": 76, "type": "37", "perms": ["pr"], "format": "string", "description": "Version", "value": "1.1.0"}
+    ]},
+    {"iid": 85, "type": "129", "characteristics": [
+        {"iid": 86, "type": "131", "perms": ["pr", "pw", "wr"], "format": "tlv8", "description": "Setup Data Stream Transport", "value": ""},
+        {"iid": 87, "type": "130", "perms": ["pr"], "format": "tlv8", "description": "Supported Data Stream Transport Configuration", "value": "AQMBAQA="},
+        {"iid": 88, "type": "37", "perms": ["pr"], "format": "string", "description": "Version", "value": "1.0"}
+    ]},
+    {"iid": 89, "type": "21A", "characteristics": [
+        {"iid": 90, "type": "223", "perms": ["pr", "pw", "ev"], "format": "uint8", "description": "EventSnapshotsActive", "valid-values": [0, 1], "value": 1},
+        {"iid": 91, "type": "21B", "perms": ["pr", "pw", "ev"], "format": "uint8", "description": "HomeKitCameraActive", "valid-values": [0, 1], "value": 1},
+        {"iid": 92, "type": "225", "perms": ["pr", "pw", "ev"], "format": "uint8", "description": "PeriodicSnapshotsActive", "valid-values": [0, 1], "value": 1},
+        {"iid": 93, "type": "21D", "perms": ["pr", "pw", "ev"], "format": "bool", "description": "CameraOperatingModeIndicator", "value": true}
+    ]},
+    {"iid": 94, "type": "204", "linked": [85], "characteristics": [
+        {"iid": 95, "type": "B0", "perms": ["pr", "pw", "ev"], "format": "uint8", "description": "Active", "valid-values": [0, 1], "value": 0},
+        {"iid": 96, "type": "226", "perms": ["pr", "pw", "ev"], "format": "uint8", "description": "RecordingAudioActive", "valid-values": [0, 1], "value": 1},
+        {"iid": 97, "type": "205", "perms": ["pr", "ev"], "format": "tlv8", "description": "SupportedCameraRecordingConfiguration", "value": "AQSgDwAAAggBAAAAAAAAAAMLAQEAAgYBBKAPAAA="},
+        {"iid": 98, "type": "206", "perms": ["pr", "ev"], "format": "tlv8", "description": "SupportedVideoRecordingConfiguration", "value": "ASsBAQACDAEBAQIBAAIBAQIBAgMLAQIABQIC0AIDAQ8DCwECgAcCAjgEAwEP"},
+        {"iid": 99, "type": "207", "perms": ["pr", "ev"], "format": "tlv8", "description": "SupportedAudioRecordingConfiguration", "value": "AQ4BAQACCQEBAQIBAAMBAw=="},
+        {"iid": 100, "type": "209", "perms": ["pr", "pw", "ev"], "format": "tlv8", "description": "SelectedCameraRecordingConfiguration", "value": ""}
+    ]}
+  ]}
+},
+"always_on_square_capped": {
+"hash": "d36ece2fde3e36fd2e0bb41907c8d5d5c6fb392998a2c3e1fde723809fd97a003d3b1e98ad690c7fb6123fa43b015096a4f9d1313b6b02d6c7df467f9fb50311",
+"accessory":
+  {"aid": 1, "services": [
+    {"iid": 1, "type": "3E", "characteristics": [
+        {"iid": 2, "type": "14", "perms": ["pw"], "format": "bool"},
+        {"iid": 3, "type": "20", "perms": ["pr"], "format": "string", "value": "Home Assistant"},
+        {"iid": 4, "type": "21", "perms": ["pr"], "format": "string", "value": "HomeKit Secure Video Camera"},
+        {"iid": 5, "type": "23", "perms": ["pr"], "format": "string", "value": "Porch"},
+        {"iid": 6, "type": "30", "perms": ["pr"], "format": "string", "value": "camera.porch"},
+        {"iid": 7, "type": "52", "perms": ["pr"], "format": "string"}
+    ]},
+    {"iid": 8, "type": "112", "characteristics": [
+        {"iid": 9, "type": "119", "perms": ["pr", "pw", "ev"], "format": "uint8", "unit": "percentage", "maxValue": 100, "minValue": 0, "minStep": 1, "value": 0},
+        {"iid": 10, "type": "11A", "perms": ["pr", "pw", "ev"], "format": "bool", "value": false}
+    ]},
+    {"iid": 11, "type": "110", "characteristics": [
+        {"iid": 12, "type": "114", "perms": ["pr"], "format": "tlv8", "value": "AUwBAQACDwMBAAEBAQIBAAIBAQIBAgMMAQI4BAICOAQDAg8AAwwBAtACAgLQAgMCDwADDAEC4AECAuABAwIPAAMMAQJAAQIC8AADAg8A"},
+        {"iid": 13, "type": "115", "perms": ["pr"], "format": "tlv8", "value": "AQ4BAQMCCQEBAQIBAAMBAAEOAQEDAgkBAQECAQADAQEBDgEBAwIJAQEBAgEAAwECAgEA"},
+        {"iid": 14, "type": "116", "perms": ["pr"], "format": "tlv8", "value": "AgEA"},
+        {"iid": 15, "type": "117", "perms": ["pr", "pw"], "format": "tlv8", "value": ""},
+        {"iid": 16, "type": "120", "perms": ["pr", "ev"], "format": "tlv8", "value": "AQEA"},
+        {"iid": 17, "type": "118", "perms": ["pr", "pw"], "format": "tlv8", "value": ""},
+        {"iid": 18, "type": "B0", "perms": ["pr", "pw", "ev"], "format": "uint8", "valid-values": [0, 1], "value": 1}
+    ]},
+    {"iid": 19, "type": "110", "characteristics": [
+        {"iid": 20, "type": "114", "perms": ["pr"], "format": "tlv8", "value": "AUwBAQACDwMBAAEBAQIBAAIBAQIBAgMMAQI4BAICOAQDAg8AAwwBAtACAgLQAgMCDwADDAEC4AECAuABAwIPAAMMAQJAAQIC8AADAg8A"},
+        {"iid": 21, "type": "115", "perms": ["pr"], "format": "tlv8", "value": "AQ4BAQMCCQEBAQIBAAMBAAEOAQEDAgkBAQECAQADAQEBDgEBAwIJAQEBAgEAAwECAgEA"},
+        {"iid": 22, "type": "116", "perms": ["pr"], "format": "tlv8", "value": "AgEA"},
+        {"iid": 23, "type": "117", "perms": ["pr", "pw"], "format": "tlv8", "value": ""},
+        {"iid": 24, "type": "120", "perms": ["pr", "ev"], "format": "tlv8", "value": "AQEA"},
+        {"iid": 25, "type": "118", "perms": ["pr", "pw"], "format": "tlv8", "value": ""},
+        {"iid": 26, "type": "B0", "perms": ["pr", "pw", "ev"], "format": "uint8", "valid-values": [0, 1], "value": 1}
+    ]},
+    {"iid": 27, "type": "110", "characteristics": [
+        {"iid": 28, "type": "114", "perms": ["pr"], "format": "tlv8", "value": "AUwBAQACDwMBAAEBAQIBAAIBAQIBAgMMAQI4BAICOAQDAg8AAwwBAtACAgLQAgMCDwADDAEC4AECAuABAwIPAAMMAQJAAQIC8AADAg8A"},
+        {"iid": 29, "type": "115", "perms": ["pr"], "format": "tlv8", "value": "AQ4BAQMCCQEBAQIBAAMBAAEOAQEDAgkBAQECAQADAQEBDgEBAwIJAQEBAgEAAwECAgEA"},
+        {"iid": 30, "type": "116", "perms": ["pr"], "format": "tlv8", "value": "AgEA"},
+        {"iid": 31, "type": "117", "perms": ["pr", "pw"], "format": "tlv8", "value": ""},
+        {"iid": 32, "type": "120", "perms": ["pr", "ev"], "format": "tlv8", "value": "AQEA"},
+        {"iid": 33, "type": "118", "perms": ["pr", "pw"], "format": "tlv8", "value": ""},
+        {"iid": 34, "type": "B0", "perms": ["pr", "pw", "ev"], "format": "uint8", "valid-values": [0, 1], "value": 1}
+    ]},
+    {"iid": 35, "type": "110", "characteristics": [
+        {"iid": 36, "type": "114", "perms": ["pr"], "format": "tlv8", "value": "AUwBAQACDwMBAAEBAQIBAAIBAQIBAgMMAQI4BAICOAQDAg8AAwwBAtACAgLQAgMCDwADDAEC4AECAuABAwIPAAMMAQJAAQIC8AADAg8A"},
+        {"iid": 37, "type": "115", "perms": ["pr"], "format": "tlv8", "value": "AQ4BAQMCCQEBAQIBAAMBAAEOAQEDAgkBAQECAQADAQEBDgEBAwIJAQEBAgEAAwECAgEA"},
+        {"iid": 38, "type": "116", "perms": ["pr"], "format": "tlv8", "value": "AgEA"},
+        {"iid": 39, "type": "117", "perms": ["pr", "pw"], "format": "tlv8", "value": ""},
+        {"iid": 40, "type": "120", "perms": ["pr", "ev"], "format": "tlv8", "value": "AQEA"},
+        {"iid": 41, "type": "118", "perms": ["pr", "pw"], "format": "tlv8", "value": ""},
+        {"iid": 42, "type": "B0", "perms": ["pr", "pw", "ev"], "format": "uint8", "valid-values": [0, 1], "value": 1}
+    ]},
+    {"iid": 43, "type": "110", "characteristics": [
+        {"iid": 44, "type": "114", "perms": ["pr"], "format": "tlv8", "value": "AUwBAQACDwMBAAEBAQIBAAIBAQIBAgMMAQI4BAICOAQDAg8AAwwBAtACAgLQAgMCDwADDAEC4AECAuABAwIPAAMMAQJAAQIC8AADAg8A"},
+        {"iid": 45, "type": "115", "perms": ["pr"], "format": "tlv8", "value": "AQ4BAQMCCQEBAQIBAAMBAAEOAQEDAgkBAQECAQADAQEBDgEBAwIJAQEBAgEAAwECAgEA"},
+        {"iid": 46, "type": "116", "perms": ["pr"], "format": "tlv8", "value": "AgEA"},
+        {"iid": 47, "type": "117", "perms": ["pr", "pw"], "format": "tlv8", "value": ""},
+        {"iid": 48, "type": "120", "perms": ["pr", "ev"], "format": "tlv8", "value": "AQEA"},
+        {"iid": 49, "type": "118", "perms": ["pr", "pw"], "format": "tlv8", "value": ""},
+        {"iid": 50, "type": "B0", "perms": ["pr", "pw", "ev"], "format": "uint8", "valid-values": [0, 1], "value": 1}
+    ]},
+    {"iid": 51, "type": "110", "characteristics": [
+        {"iid": 52, "type": "114", "perms": ["pr"], "format": "tlv8", "value": "AUwBAQACDwMBAAEBAQIBAAIBAQIBAgMMAQI4BAICOAQDAg8AAwwBAtACAgLQAgMCDwADDAEC4AECAuABAwIPAAMMAQJAAQIC8AADAg8A"},
+        {"iid": 53, "type": "115", "perms": ["pr"], "format": "tlv8", "value": "AQ4BAQMCCQEBAQIBAAMBAAEOAQEDAgkBAQECAQADAQEBDgEBAwIJAQEBAgEAAwECAgEA"},
+        {"iid": 54, "type": "116", "perms": ["pr"], "format": "tlv8", "value": "AgEA"},
+        {"iid": 55, "type": "117", "perms": ["pr", "pw"], "format": "tlv8", "value": ""},
+        {"iid": 56, "type": "120", "perms": ["pr", "ev"], "format": "tlv8", "value": "AQEA"},
+        {"iid": 57, "type": "118", "perms": ["pr", "pw"], "format": "tlv8", "value": ""},
+        {"iid": 58, "type": "B0", "perms": ["pr", "pw", "ev"], "format": "uint8", "valid-values": [0, 1], "value": 1}
+    ]},
+    {"iid": 59, "type": "110", "characteristics": [
+        {"iid": 60, "type": "114", "perms": ["pr"], "format": "tlv8", "value": "AUwBAQACDwMBAAEBAQIBAAIBAQIBAgMMAQI4BAICOAQDAg8AAwwBAtACAgLQAgMCDwADDAEC4AECAuABAwIPAAMMAQJAAQIC8AADAg8A"},
+        {"iid": 61, "type": "115", "perms": ["pr"], "format": "tlv8", "value": "AQ4BAQMCCQEBAQIBAAMBAAEOAQEDAgkBAQECAQADAQEBDgEBAwIJAQEBAgEAAwECAgEA"},
+        {"iid": 62, "type": "116", "perms": ["pr"], "format": "tlv8", "value": "AgEA"},
+        {"iid": 63, "type": "117", "perms": ["pr", "pw"], "format": "tlv8", "value": ""},
+        {"iid": 64, "type": "120", "perms": ["pr", "ev"], "format": "tlv8", "value": "AQEA"},
+        {"iid": 65, "type": "118", "perms": ["pr", "pw"], "format": "tlv8", "value": ""},
+        {"iid": 66, "type": "B0", "perms": ["pr", "pw", "ev"], "format": "uint8", "valid-values": [0, 1], "value": 1}
+    ]},
+    {"iid": 67, "type": "110", "characteristics": [
+        {"iid": 68, "type": "114", "perms": ["pr"], "format": "tlv8", "value": "AUwBAQACDwMBAAEBAQIBAAIBAQIBAgMMAQI4BAICOAQDAg8AAwwBAtACAgLQAgMCDwADDAEC4AECAuABAwIPAAMMAQJAAQIC8AADAg8A"},
+        {"iid": 69, "type": "115", "perms": ["pr"], "format": "tlv8", "value": "AQ4BAQMCCQEBAQIBAAMBAAEOAQEDAgkBAQECAQADAQEBDgEBAwIJAQEBAgEAAwECAgEA"},
+        {"iid": 70, "type": "116", "perms": ["pr"], "format": "tlv8", "value": "AgEA"},
+        {"iid": 71, "type": "117", "perms": ["pr", "pw"], "format": "tlv8", "value": ""},
+        {"iid": 72, "type": "120", "perms": ["pr", "ev"], "format": "tlv8", "value": "AQEA"},
+        {"iid": 73, "type": "118", "perms": ["pr", "pw"], "format": "tlv8", "value": ""},
+        {"iid": 74, "type": "B0", "perms": ["pr", "pw", "ev"], "format": "uint8", "valid-values": [0, 1], "value": 1}
+    ]},
+    {"iid": 75, "type": "A2", "characteristics": [
+        {"iid": 76, "type": "37", "perms": ["pr"], "format": "string", "description": "Version", "value": "1.1.0"}
+    ]},
+    {"iid": 85, "type": "85", "characteristics": [
+        {"iid": 86, "type": "22", "perms": ["pr", "ev"], "format": "bool", "value": true},
+        {"iid": 87, "type": "75", "perms": ["pr", "ev"], "format": "bool", "value": true}
+    ]},
+    {"iid": 88, "type": "129", "characteristics": [
+        {"iid": 89, "type": "131", "perms": ["pr", "pw", "wr"], "format": "tlv8", "description": "Setup Data Stream Transport", "value": ""},
+        {"iid": 90, "type": "130", "perms": ["pr"], "format": "tlv8", "description": "Supported Data Stream Transport Configuration", "value": "AQMBAQA="},
+        {"iid": 91, "type": "37", "perms": ["pr"], "format": "string", "description": "Version", "value": "1.0"}
+    ]},
+    {"iid": 92, "type": "21A", "characteristics": [
+        {"iid": 93, "type": "223", "perms": ["pr", "pw", "ev"], "format": "uint8", "description": "EventSnapshotsActive", "valid-values": [0, 1], "value": 1},
+        {"iid": 94, "type": "21B", "perms": ["pr", "pw", "ev"], "format": "uint8", "description": "HomeKitCameraActive", "valid-values": [0, 1], "value": 1},
+        {"iid": 95, "type": "225", "perms": ["pr", "pw", "ev"], "format": "uint8", "description": "PeriodicSnapshotsActive", "valid-values": [0, 1], "value": 1},
+        {"iid": 96, "type": "21D", "perms": ["pr", "pw", "ev"], "format": "bool", "description": "CameraOperatingModeIndicator", "value": true}
+    ]},
+    {"iid": 97, "type": "204", "linked": [88, 85], "characteristics": [
+        {"iid": 98, "type": "B0", "perms": ["pr", "pw", "ev"], "format": "uint8", "description": "Active", "valid-values": [0, 1], "value": 0},
+        {"iid": 99, "type": "226", "perms": ["pr", "pw", "ev"], "format": "uint8", "description": "RecordingAudioActive", "valid-values": [0, 1], "value": 1},
+        {"iid": 100, "type": "205", "perms": ["pr", "ev"], "format": "tlv8", "description": "SupportedCameraRecordingConfiguration", "value": "AQSgDwAAAggBAAAAAAAAAAMLAQEAAgYBBKAPAAA="},
+        {"iid": 101, "type": "206", "perms": ["pr", "ev"], "format": "tlv8", "description": "SupportedVideoRecordingConfiguration", "value": "ASsBAQACDAEBAQIBAAIBAQIBAgMLAQLQAgIC0AIDAQ8DCwECOAQCAjgEAwEP"},
+        {"iid": 102, "type": "207", "perms": ["pr", "ev"], "format": "tlv8", "description": "SupportedAudioRecordingConfiguration", "value": "AQ4BAQACCQEBAQIBAAMBAw=="},
+        {"iid": 103, "type": "209", "perms": ["pr", "pw", "ev"], "format": "tlv8", "description": "SelectedCameraRecordingConfiguration", "value": ""}
+    ]}
+  ]}
+},
+"camera_that_does_not_answer": {
+"hash": "d36ece2fde3e36fd2e0bb41907c8d5d5c6fb392998a2c3e1fde723809fd97a003d3b1e98ad690c7fb6123fa43b015096a4f9d1313b6b02d6c7df467f9fb50311",
+"accessory":
+  {"aid": 1, "services": [
+    {"iid": 1, "type": "3E", "characteristics": [
+        {"iid": 2, "type": "14", "perms": ["pw"], "format": "bool"},
+        {"iid": 3, "type": "20", "perms": ["pr"], "format": "string", "value": "Home Assistant"},
+        {"iid": 4, "type": "21", "perms": ["pr"], "format": "string", "value": "HomeKit Secure Video Camera"},
+        {"iid": 5, "type": "23", "perms": ["pr"], "format": "string", "value": "Porch"},
+        {"iid": 6, "type": "30", "perms": ["pr"], "format": "string", "value": "camera.porch"},
+        {"iid": 7, "type": "52", "perms": ["pr"], "format": "string"}
+    ]},
+    {"iid": 8, "type": "112", "characteristics": [
+        {"iid": 9, "type": "119", "perms": ["pr", "pw", "ev"], "format": "uint8", "unit": "percentage", "maxValue": 100, "minValue": 0, "minStep": 1, "value": 0},
+        {"iid": 10, "type": "11A", "perms": ["pr", "pw", "ev"], "format": "bool", "value": false}
+    ]},
+    {"iid": 11, "type": "110", "characteristics": [
+        {"iid": 12, "type": "114", "perms": ["pr"], "format": "tlv8", "value": "AVoBAQACDwMBAAEBAQIBAAIBAQIBAgMMAQKABwICOAQDAh4AAwwBAgAFAgLQAgMCHgADDAECwAMCAhwCAwIeAAMMAQKAAgICaAEDAh4AAwwBAkABAgLwAAMCDwA="},
+        {"iid": 13, "type": "115", "perms": ["pr"], "format": "tlv8", "value": "AQ4BAQMCCQEBAQIBAAMBAAEOAQEDAgkBAQECAQADAQEBDgEBAwIJAQEBAgEAAwECAgEA"},
+        {"iid": 14, "type": "116", "perms": ["pr"], "format": "tlv8", "value": "AgEA"},
+        {"iid": 15, "type": "117", "perms": ["pr", "pw"], "format": "tlv8", "value": ""},
+        {"iid": 16, "type": "120", "perms": ["pr", "ev"], "format": "tlv8", "value": "AQEA"},
+        {"iid": 17, "type": "118", "perms": ["pr", "pw"], "format": "tlv8", "value": ""},
+        {"iid": 18, "type": "B0", "perms": ["pr", "pw", "ev"], "format": "uint8", "valid-values": [0, 1], "value": 1}
+    ]},
+    {"iid": 19, "type": "110", "characteristics": [
+        {"iid": 20, "type": "114", "perms": ["pr"], "format": "tlv8", "value": "AVoBAQACDwMBAAEBAQIBAAIBAQIBAgMMAQKABwICOAQDAh4AAwwBAgAFAgLQAgMCHgADDAECwAMCAhwCAwIeAAMMAQKAAgICaAEDAh4AAwwBAkABAgLwAAMCDwA="},
+        {"iid": 21, "type": "115", "perms": ["pr"], "format": "tlv8", "value": "AQ4BAQMCCQEBAQIBAAMBAAEOAQEDAgkBAQECAQADAQEBDgEBAwIJAQEBAgEAAwECAgEA"},
+        {"iid": 22, "type": "116", "perms": ["pr"], "format": "tlv8", "value": "AgEA"},
+        {"iid": 23, "type": "117", "perms": ["pr", "pw"], "format": "tlv8", "value": ""},
+        {"iid": 24, "type": "120", "perms": ["pr", "ev"], "format": "tlv8", "value": "AQEA"},
+        {"iid": 25, "type": "118", "perms": ["pr", "pw"], "format": "tlv8", "value": ""},
+        {"iid": 26, "type": "B0", "perms": ["pr", "pw", "ev"], "format": "uint8", "valid-values": [0, 1], "value": 1}
+    ]},
+    {"iid": 27, "type": "110", "characteristics": [
+        {"iid": 28, "type": "114", "perms": ["pr"], "format": "tlv8", "value": "AVoBAQACDwMBAAEBAQIBAAIBAQIBAgMMAQKABwICOAQDAh4AAwwBAgAFAgLQAgMCHgADDAECwAMCAhwCAwIeAAMMAQKAAgICaAEDAh4AAwwBAkABAgLwAAMCDwA="},
+        {"iid": 29, "type": "115", "perms": ["pr"], "format": "tlv8", "value": "AQ4BAQMCCQEBAQIBAAMBAAEOAQEDAgkBAQECAQADAQEBDgEBAwIJAQEBAgEAAwECAgEA"},
+        {"iid": 30, "type": "116", "perms": ["pr"], "format": "tlv8", "value": "AgEA"},
+        {"iid": 31, "type": "117", "perms": ["pr", "pw"], "format": "tlv8", "value": ""},
+        {"iid": 32, "type": "120", "perms": ["pr", "ev"], "format": "tlv8", "value": "AQEA"},
+        {"iid": 33, "type": "118", "perms": ["pr", "pw"], "format": "tlv8", "value": ""},
+        {"iid": 34, "type": "B0", "perms": ["pr", "pw", "ev"], "format": "uint8", "valid-values": [0, 1], "value": 1}
+    ]},
+    {"iid": 35, "type": "110", "characteristics": [
+        {"iid": 36, "type": "114", "perms": ["pr"], "format": "tlv8", "value": "AVoBAQACDwMBAAEBAQIBAAIBAQIBAgMMAQKABwICOAQDAh4AAwwBAgAFAgLQAgMCHgADDAECwAMCAhwCAwIeAAMMAQKAAgICaAEDAh4AAwwBAkABAgLwAAMCDwA="},
+        {"iid": 37, "type": "115", "perms": ["pr"], "format": "tlv8", "value": "AQ4BAQMCCQEBAQIBAAMBAAEOAQEDAgkBAQECAQADAQEBDgEBAwIJAQEBAgEAAwECAgEA"},
+        {"iid": 38, "type": "116", "perms": ["pr"], "format": "tlv8", "value": "AgEA"},
+        {"iid": 39, "type": "117", "perms": ["pr", "pw"], "format": "tlv8", "value": ""},
+        {"iid": 40, "type": "120", "perms": ["pr", "ev"], "format": "tlv8", "value": "AQEA"},
+        {"iid": 41, "type": "118", "perms": ["pr", "pw"], "format": "tlv8", "value": ""},
+        {"iid": 42, "type": "B0", "perms": ["pr", "pw", "ev"], "format": "uint8", "valid-values": [0, 1], "value": 1}
+    ]},
+    {"iid": 43, "type": "110", "characteristics": [
+        {"iid": 44, "type": "114", "perms": ["pr"], "format": "tlv8", "value": "AVoBAQACDwMBAAEBAQIBAAIBAQIBAgMMAQKABwICOAQDAh4AAwwBAgAFAgLQAgMCHgADDAECwAMCAhwCAwIeAAMMAQKAAgICaAEDAh4AAwwBAkABAgLwAAMCDwA="},
+        {"iid": 45, "type": "115", "perms": ["pr"], "format": "tlv8", "value": "AQ4BAQMCCQEBAQIBAAMBAAEOAQEDAgkBAQECAQADAQEBDgEBAwIJAQEBAgEAAwECAgEA"},
+        {"iid": 46, "type": "116", "perms": ["pr"], "format": "tlv8", "value": "AgEA"},
+        {"iid": 47, "type": "117", "perms": ["pr", "pw"], "format": "tlv8", "value": ""},
+        {"iid": 48, "type": "120", "perms": ["pr", "ev"], "format": "tlv8", "value": "AQEA"},
+        {"iid": 49, "type": "118", "perms": ["pr", "pw"], "format": "tlv8", "value": ""},
+        {"iid": 50, "type": "B0", "perms": ["pr", "pw", "ev"], "format": "uint8", "valid-values": [0, 1], "value": 1}
+    ]},
+    {"iid": 51, "type": "110", "characteristics": [
+        {"iid": 52, "type": "114", "perms": ["pr"], "format": "tlv8", "value": "AVoBAQACDwMBAAEBAQIBAAIBAQIBAgMMAQKABwICOAQDAh4AAwwBAgAFAgLQAgMCHgADDAECwAMCAhwCAwIeAAMMAQKAAgICaAEDAh4AAwwBAkABAgLwAAMCDwA="},
+        {"iid": 53, "type": "115", "perms": ["pr"], "format": "tlv8", "value": "AQ4BAQMCCQEBAQIBAAMBAAEOAQEDAgkBAQECAQADAQEBDgEBAwIJAQEBAgEAAwECAgEA"},
+        {"iid": 54, "type": "116", "perms": ["pr"], "format": "tlv8", "value": "AgEA"},
+        {"iid": 55, "type": "117", "perms": ["pr", "pw"], "format": "tlv8", "value": ""},
+        {"iid": 56, "type": "120", "perms": ["pr", "ev"], "format": "tlv8", "value": "AQEA"},
+        {"iid": 57, "type": "118", "perms": ["pr", "pw"], "format": "tlv8", "value": ""},
+        {"iid": 58, "type": "B0", "perms": ["pr", "pw", "ev"], "format": "uint8", "valid-values": [0, 1], "value": 1}
+    ]},
+    {"iid": 59, "type": "110", "characteristics": [
+        {"iid": 60, "type": "114", "perms": ["pr"], "format": "tlv8", "value": "AVoBAQACDwMBAAEBAQIBAAIBAQIBAgMMAQKABwICOAQDAh4AAwwBAgAFAgLQAgMCHgADDAECwAMCAhwCAwIeAAMMAQKAAgICaAEDAh4AAwwBAkABAgLwAAMCDwA="},
+        {"iid": 61, "type": "115", "perms": ["pr"], "format": "tlv8", "value": "AQ4BAQMCCQEBAQIBAAMBAAEOAQEDAgkBAQECAQADAQEBDgEBAwIJAQEBAgEAAwECAgEA"},
+        {"iid": 62, "type": "116", "perms": ["pr"], "format": "tlv8", "value": "AgEA"},
+        {"iid": 63, "type": "117", "perms": ["pr", "pw"], "format": "tlv8", "value": ""},
+        {"iid": 64, "type": "120", "perms": ["pr", "ev"], "format": "tlv8", "value": "AQEA"},
+        {"iid": 65, "type": "118", "perms": ["pr", "pw"], "format": "tlv8", "value": ""},
+        {"iid": 66, "type": "B0", "perms": ["pr", "pw", "ev"], "format": "uint8", "valid-values": [0, 1], "value": 1}
+    ]},
+    {"iid": 67, "type": "110", "characteristics": [
+        {"iid": 68, "type": "114", "perms": ["pr"], "format": "tlv8", "value": "AVoBAQACDwMBAAEBAQIBAAIBAQIBAgMMAQKABwICOAQDAh4AAwwBAgAFAgLQAgMCHgADDAECwAMCAhwCAwIeAAMMAQKAAgICaAEDAh4AAwwBAkABAgLwAAMCDwA="},
+        {"iid": 69, "type": "115", "perms": ["pr"], "format": "tlv8", "value": "AQ4BAQMCCQEBAQIBAAMBAAEOAQEDAgkBAQECAQADAQEBDgEBAwIJAQEBAgEAAwECAgEA"},
+        {"iid": 70, "type": "116", "perms": ["pr"], "format": "tlv8", "value": "AgEA"},
+        {"iid": 71, "type": "117", "perms": ["pr", "pw"], "format": "tlv8", "value": ""},
+        {"iid": 72, "type": "120", "perms": ["pr", "ev"], "format": "tlv8", "value": "AQEA"},
+        {"iid": 73, "type": "118", "perms": ["pr", "pw"], "format": "tlv8", "value": ""},
+        {"iid": 74, "type": "B0", "perms": ["pr", "pw", "ev"], "format": "uint8", "valid-values": [0, 1], "value": 1}
+    ]},
+    {"iid": 75, "type": "A2", "characteristics": [
+        {"iid": 76, "type": "37", "perms": ["pr"], "format": "string", "description": "Version", "value": "1.1.0"}
+    ]},
+    {"iid": 85, "type": "85", "characteristics": [
+        {"iid": 86, "type": "22", "perms": ["pr", "ev"], "format": "bool", "value": false},
+        {"iid": 87, "type": "75", "perms": ["pr", "ev"], "format": "bool", "value": true}
+    ]},
+    {"iid": 88, "type": "129", "characteristics": [
+        {"iid": 89, "type": "131", "perms": ["pr", "pw", "wr"], "format": "tlv8", "description": "Setup Data Stream Transport", "value": ""},
+        {"iid": 90, "type": "130", "perms": ["pr"], "format": "tlv8", "description": "Supported Data Stream Transport Configuration", "value": "AQMBAQA="},
+        {"iid": 91, "type": "37", "perms": ["pr"], "format": "string", "description": "Version", "value": "1.0"}
+    ]},
+    {"iid": 92, "type": "21A", "characteristics": [
+        {"iid": 93, "type": "223", "perms": ["pr", "pw", "ev"], "format": "uint8", "description": "EventSnapshotsActive", "valid-values": [0, 1], "value": 1},
+        {"iid": 94, "type": "21B", "perms": ["pr", "pw", "ev"], "format": "uint8", "description": "HomeKitCameraActive", "valid-values": [0, 1], "value": 1},
+        {"iid": 95, "type": "225", "perms": ["pr", "pw", "ev"], "format": "uint8", "description": "PeriodicSnapshotsActive", "valid-values": [0, 1], "value": 1},
+        {"iid": 96, "type": "21D", "perms": ["pr", "pw", "ev"], "format": "bool", "description": "CameraOperatingModeIndicator", "value": true}
+    ]},
+    {"iid": 97, "type": "204", "linked": [88, 85], "characteristics": [
+        {"iid": 98, "type": "B0", "perms": ["pr", "pw", "ev"], "format": "uint8", "description": "Active", "valid-values": [0, 1], "value": 0},
+        {"iid": 99, "type": "226", "perms": ["pr", "pw", "ev"], "format": "uint8", "description": "RecordingAudioActive", "valid-values": [0, 1], "value": 1},
+        {"iid": 100, "type": "205", "perms": ["pr", "ev"], "format": "tlv8", "description": "SupportedCameraRecordingConfiguration", "value": "AQSgDwAAAggBAAAAAAAAAAMLAQEAAgYBBKAPAAA="},
+        {"iid": 101, "type": "206", "perms": ["pr", "ev"], "format": "tlv8", "description": "SupportedVideoRecordingConfiguration", "value": "ASsBAQACDAEBAQIBAAIBAQIBAgMLAQIABQIC0AIDAR4DCwECgAcCAjgEAwEe"},
+        {"iid": 102, "type": "207", "perms": ["pr", "ev"], "format": "tlv8", "description": "SupportedAudioRecordingConfiguration", "value": "AQ4BAQACCQEBAQIBAAMBAw=="},
+        {"iid": 103, "type": "209", "perms": ["pr", "pw", "ev"], "format": "tlv8", "description": "SelectedCameraRecordingConfiguration", "value": ""}
+    ]}
+  ]}
+},
+"setup_hash": "c9r5WA==",
+"recording_state": {
+  "supported_configuration_fingerprint": "43b9f2e234b2e817f828799358359184ea7288e2856fe7ae4edb7bc12397148d",
+  "selected_configuration": "AR0BBKAPAAACCAEAAAAAAAAAAwsBAQACBgEEoA8AAAIkAQEAAhIBAQECAQIDBNAHAAAEBKAPAAADCwECgAcCAjgEAwEPAxQBAQACDwEBAQIBAAMBAwQEQAAAAA==",
+  "recording_active": true,
+  "recording_audio_active": false,
+  "event_snapshots_active": true,
+  "homekit_camera_active": true,
+  "periodic_snapshots_active": false,
+  "source_profile": {
+    "video_codec": "h264",
+    "video_profile": "High",
+    "video_level": 41,
+    "width": 1920,
+    "height": 1080,
+    "frame_rate": 20.0,
+    "audio_codec": "aac",
+    "audio_sample_rate": 16000
+  }
+}
+}
