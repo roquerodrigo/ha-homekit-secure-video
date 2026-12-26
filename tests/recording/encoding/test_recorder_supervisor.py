@@ -169,6 +169,32 @@ async def test_a_storm_of_requests_is_one_synchronisation(supervisor, source):
     source.async_usable_address.assert_awaited_once()
 
 
+@pytest.mark.parametrize(
+    "break_it",
+    [
+        lambda _recorder, source: source.async_usable_address.configure_mock(
+            side_effect=[None, None, "rtsp://camera/stream"]
+        ),
+        lambda recorder, _source: recorder.async_start.configure_mock(
+            side_effect=[False, False, True]
+        ),
+        lambda recorder, _source: recorder.async_start.configure_mock(
+            side_effect=[ValueError("a"), RuntimeError("b"), True]
+        ),
+    ],
+    ids=["camera", "ffmpeg", "unexpected"],
+)
+async def test_an_attempt_that_fails_is_followed_by_another(
+    supervisor, recorder, source, impatient, break_it
+):
+    break_it(recorder, source)
+
+    supervisor.request_sync()
+
+    await eventually(lambda: source.async_usable_address.await_count == 3)
+    await eventually(lambda: supervisor._started_at is not None)
+
+
 async def test_a_recorder_that_ends_on_its_own_is_started_again(
     supervisor, recorder, impatient
 ):
@@ -177,6 +203,35 @@ async def test_a_recorder_that_ends_on_its_own_is_started_again(
     _end(recorder)
 
     await eventually(lambda: recorder.async_start.await_count == 2)
+
+
+async def test_each_failure_waits_longer(supervisor, source):
+    source.async_usable_address.return_value = None
+    waited = []
+
+    async def sleep(delay):
+        waited.append(delay)
+        if len(waited) == 8:
+            await asyncio.Event().wait()
+
+    with patch.object(module.asyncio, "sleep", sleep):
+        supervisor.request_sync()
+        async with asyncio.timeout(5):
+            while len(waited) < 8:
+                await asyncio.tasks.sleep(0)
+
+    assert waited == [5, 10, 20, 40, 80, 160, 300, 300]
+
+
+async def test_only_one_restart_is_ever_pending(supervisor, source):
+    source.async_usable_address.return_value = None
+
+    await _sync(supervisor)
+    restart = supervisor._restart
+    await _sync(supervisor)
+
+    assert supervisor._restart is restart
+    assert supervisor._failures == 1
 
 
 async def test_a_run_that_lasted_starts_the_delays_over(supervisor, recorder):
@@ -189,6 +244,30 @@ async def test_a_run_that_lasted_starts_the_delays_over(supervisor, recorder):
     assert supervisor._failures == 1
 
 
+async def test_a_recorder_that_keeps_failing_is_reported_once(
+    supervisor, source, health, impatient
+):
+    source.async_usable_address.return_value = None
+
+    supervisor.request_sync()
+    await eventually(lambda: source.async_usable_address.await_count >= 6)
+
+    assert health == [True]
+    assert module.UNHEALTHY_FAILURES == 3
+
+
+async def test_a_recorder_that_stays_up_is_reported_as_recovered(
+    supervisor, source, health, impatient
+):
+    source.async_usable_address.return_value = None
+    supervisor.request_sync()
+    await eventually(lambda: health == [True])
+
+    with patch.object(module, "HEALTHY_RUN_SECONDS", 0):
+        source.async_usable_address.return_value = "rtsp://camera/stream"
+        await eventually(lambda: health == [True, False])
+
+
 async def test_a_run_that_was_replaced_does_not_count_as_recovered(
     supervisor, recorder
 ):
@@ -199,6 +278,19 @@ async def test_a_run_that_was_replaced_does_not_count_as_recovered(
         await supervisor._async_confirm_health(started_at=-1.0)
 
     assert supervisor._failures == 3
+
+
+async def test_switching_recording_off_forgets_the_failures(
+    supervisor, source, demand, health, impatient
+):
+    source.async_usable_address.return_value = None
+    supervisor.request_sync()
+    await eventually(lambda: health == [True])
+
+    demand.current = None
+    supervisor.request_sync()
+
+    await eventually(lambda: health == [True, False])
 
 
 async def test_stopping_calls_off_an_attempt(supervisor, recorder, source):
@@ -239,6 +331,19 @@ async def test_only_a_matching_source_is_copied(
 
     assert recorder.async_start.await_args.args[0].reencode is expected
     await supervisor.async_stop()
+
+
+async def test_a_broken_listener_does_not_end_the_attempts(
+    supervisor, source, impatient, caplog
+):
+    source.async_usable_address.return_value = None
+    supervisor._health_changed = MagicMock(side_effect=RuntimeError("broken"))
+
+    supervisor.request_sync()
+
+    await eventually(lambda: source.async_usable_address.await_count >= 6)
+    supervisor._health_changed.assert_called_once()
+    assert "Failed to report the health" in caplog.text
 
 
 def test_a_run_has_to_last_to_count_as_healthy():

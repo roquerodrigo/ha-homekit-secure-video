@@ -4,6 +4,7 @@ import asyncio
 from typing import TYPE_CHECKING, Final
 
 from ...const import LOGGER
+from ...ffmpeg import describe_error
 from ...source import source_matches_configuration
 from .recording_command import HomeKitSecureVideoRecordingCommand
 
@@ -135,8 +136,16 @@ class HomeKitSecureVideoRecorderSupervisor:
         """Bring the recorder in line with HomeKit, and try again if it fails."""
         async with self._lock:
             self._is_sync_pending = False
-            if not self._stopped:
-                await self._async_apply(self._demand())
+            try:
+                if self._stopped or await self._async_apply(self._demand()):
+                    return
+            except Exception as exception:  # noqa: BLE001 -- only a cancellation ends the attempts
+                LOGGER.error(
+                    "Failed to record %s: %s",
+                    self._source.entity_id,
+                    describe_error(exception),
+                )
+        self._schedule_restart()
 
     async def _async_apply(
         self, demand: HomeKitSecureVideoRecordingDemand | None

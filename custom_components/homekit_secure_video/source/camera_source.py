@@ -65,12 +65,13 @@ class HomeKitSecureVideoCameraSource:
         """
         Return the address of the stream, or None when the camera has none.
 
-        Raises ``HomeAssistantError`` while the camera is not available.
+        Raises ``HomeAssistantError`` while the camera is not available, whatever
+        its own integration raises: some let the errors of their library out.
         """
         try:
             async with asyncio.timeout(ADDRESS_TIMEOUT_SECONDS):
                 return await camera.async_get_stream_source(self._hass, self._entity_id)
-        except (HomeAssistantError, TimeoutError) as exception:
+        except Exception as exception:  # noqa: BLE001 -- the camera may be of any integration
             raise HomeAssistantError(
                 translation_domain=DOMAIN,
                 translation_key="camera_not_available",
