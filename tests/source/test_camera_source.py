@@ -50,6 +50,7 @@ async def test_the_address_is_the_one_of_the_camera(make_source, address):
     "refusal",
     [
         {"side_effect": HomeAssistantError(f"refused {ADDRESS}")},
+        {"side_effect": RuntimeError("rtsp://viewer:example 2@192.0.2.10")},
         {"return_value": None},
     ],
 )

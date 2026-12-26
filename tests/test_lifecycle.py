@@ -5,6 +5,7 @@ from unittest.mock import patch
 
 import pytest
 from homeassistant.config_entries import ConfigEntryState
+from homeassistant.exceptions import HomeAssistantError
 
 from .controller import Controller
 from .installation import SOURCE, eventually
@@ -54,6 +55,55 @@ async def _watch(installation):
     controller.start_live_view(session)
     await eventually(lambda: len(installation.ffmpeg.started) > before)
     return controller, session
+
+
+@pytest.mark.parametrize(
+    "refusal",
+    [HomeAssistantError("unavailable"), RuntimeError(f"fault from {SOURCE}")],
+    ids=["home assistant", "library of the camera"],
+)
+async def test_recording_comes_back_with_the_camera(installation, caplog, refusal):
+    await installation.publish()
+    with patch(RESTART_DELAY, 0.05):
+        installation.ffmpeg.behave("crash")
+        _start_recording(installation)
+        await eventually(lambda: installation.ffmpeg.started)
+        installation.stream_source.side_effect = refusal
+        calls = installation.stream_source.await_count
+        await eventually(lambda: installation.stream_source.await_count > calls)
+
+        installation.ffmpeg.behave("")
+        installation.stream_source.side_effect = None
+
+        await eventually(lambda: installation.ffmpeg.running)
+    assert "viewer:example" not in _own_log(caplog)
+
+
+async def test_a_camera_that_fails_in_its_own_way_defers_the_setup(
+    hass, installation, caplog
+):
+    installation.stream_source.side_effect = RuntimeError(f"fault from {SOURCE}")
+
+    with pytest.raises(AssertionError):
+        await installation.publish()
+
+    assert installation.entry.state is ConfigEntryState.SETUP_RETRY
+    assert "viewer:example" not in installation.entry.reason
+    assert "viewer:example" not in caplog.text
+    assert installation.listening == []
+
+
+async def test_recording_comes_back_with_the_stream_of_the_camera(installation):
+    await installation.publish()
+    with patch(RESTART_DELAY, 0.05):
+        installation.stream_source.return_value = None
+        calls = installation.stream_source.await_count
+        _start_recording(installation)
+        await eventually(lambda: installation.stream_source.await_count > calls)
+
+        installation.stream_source.return_value = SOURCE
+
+        await eventually(lambda: installation.ffmpeg.running)
 
 
 async def test_a_failure_after_publishing_withdraws_the_accessory(hass, installation):
