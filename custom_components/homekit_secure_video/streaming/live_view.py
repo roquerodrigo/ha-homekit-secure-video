@@ -43,7 +43,7 @@ class HomeKitSecureVideoLiveView:
         command = self._command
         LOGGER.debug(
             "Starting live stream: ffmpeg %s",
-            redact(" ".join(command.arguments)),
+            redact(" ".join(command.arguments), command.secrets),
         )
         try:
             self._process = await asyncio.create_subprocess_exec(
@@ -77,7 +77,7 @@ class HomeKitSecureVideoLiveView:
         send a stop, and the slot the live view holds stays taken until it does.
         """
         try:
-            async for line in read_error_lines(process):
+            async for line in read_error_lines(process, self._command.secrets):
                 LOGGER.debug("Live stream ffmpeg: %s", line)
             await process.wait()
         finally:

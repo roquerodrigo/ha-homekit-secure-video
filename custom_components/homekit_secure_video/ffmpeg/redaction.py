@@ -12,6 +12,7 @@ REDACTED: Final = "***"
 # Leaves out the punctuation of the sentence the address is in.
 _URL: Final = re.compile(r"\b([a-zA-Z][a-zA-Z0-9+.\-]*://)([^\s'\"]*[^\s'\",;:.)])")
 _END_OF_AUTHORITY: Final = re.compile(r"[/?#]")
+_SRTP_KEY: Final = re.compile(r"(-srtp_out_params\s+)\S+")
 
 
 def redact(text: str, secrets: Sequence[str] = ()) -> str:
@@ -24,6 +25,7 @@ def redact(text: str, secrets: Sequence[str] = ()) -> str:
     """
     for secret in sorted(filter(None, secrets), key=len, reverse=True):
         text = _redact_copies(text, secret)
+    text = _SRTP_KEY.sub(rf"\1{REDACTED}", text)
     return _URL.sub(lambda url: _redact_url(url[1], url[2]), text)
 
 

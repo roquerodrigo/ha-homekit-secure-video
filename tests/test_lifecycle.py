@@ -1,13 +1,14 @@
 """What is left running, and what comes back, when something goes wrong."""
 
 import asyncio
+from base64 import b64encode
 from unittest.mock import patch
 
 import pytest
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.exceptions import HomeAssistantError
 
-from .controller import Controller
+from .controller import SRTP_KEY, SRTP_SALT, Controller
 from .installation import ENTRY_ID, SOURCE, eventually
 from .test_compatibility import SELECTED_CONFIGURATION
 
@@ -184,6 +185,21 @@ async def test_a_reset_during_an_unload_publishes_nothing(hass, installation):
 
     assert installation.listening == []
     assert installation.announced == 0
+
+
+async def test_the_log_never_holds_a_password_or_a_key(installation, caplog):
+    installation.ffmpeg.behave("talkative")
+    await installation.publish()
+    controller = _start_recording(installation)
+    _, session = await _watch(installation)
+    await asyncio.sleep(0.5)
+    controller.stop_live_view(session)
+    await installation.unload()
+
+    log = _own_log(caplog)
+    assert "Arguments" in log
+    assert "viewer:example" not in log
+    assert b64encode(SRTP_KEY + SRTP_SALT).decode() not in log
 
 
 async def test_a_failure_after_publishing_withdraws_the_accessory(hass, installation):

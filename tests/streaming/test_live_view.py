@@ -85,6 +85,21 @@ async def test_a_view_that_ends_on_its_own_says_so(view, ended):
     assert process.requests == []
 
 
+async def test_what_ffmpeg_says_is_read_and_redacted(view, caplog):
+    caplog.set_level(logging.DEBUG)
+    process = FakeProcess()
+    await _start(view, process)
+
+    process.stderr.feed_data(f"Input {SOURCE}: not found\n".encode())
+    process.stderr.feed_data(b"-srtp_out_params YXVkaW9rZXk= c3JydHBrZXk=\n")
+    await eventually(lambda: "srtp_out_params *** ***" in caplog.text)
+
+    assert "Live stream ffmpeg: Input rtsp://***@camera/***: not found" in caplog.text
+    for secret in ("hunter2", "YXVkaW9rZXk=", "c3JydHBrZXk="):
+        assert secret not in caplog.text
+    await view.async_stop()
+
+
 async def test_a_line_longer_than_the_buffer_does_not_end_the_view(view, caplog):
     caplog.set_level(logging.DEBUG)
     process = FakeProcess()
