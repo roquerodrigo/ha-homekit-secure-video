@@ -26,5 +26,5 @@
     "HAP-python[QRCode]>=5.2.0",
     "pypng==0.20220715.0"
   ],
-  "version": "0.3.0"
+  "version": "0.3.1"
 }

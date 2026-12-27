@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.3.1](https://github.com/roquerodrigo/ha-homekit-secure-video/compare/v0.3.0...v0.3.1) (2026-12-27)
+
+### New features
+
+- Added support for HAP-python 6, used by Home Assistant 2027.1. Install this version before updating, or recording, motion and doorbell events will stop working. ([#84](https://github.com/roquerodrigo/ha-homekit-secure-video/pull/84))
+
+### Bug fixes
+
+- A live view that ended on its own could remain shown as in use in HomeKit. ([#84](https://github.com/roquerodrigo/ha-homekit-secure-video/pull/84))
+
 ## [0.3.0](https://github.com/roquerodrigo/ha-homekit-secure-video/compare/v0.2.7...v0.3.0) (2026-12-26)
 
 This release requires Home Assistant 2026.12.3 or newer and fixes problems with recording, live view, pairing, shutdown and privacy.
